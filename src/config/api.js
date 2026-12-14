@@ -1,2 +1,2 @@
 // src/config/api.js
-export const API_URL = "https://experiencias-uy.vercel.app/api/v1";
+export const API_URL = import.meta.env.VITE_API_URL;
