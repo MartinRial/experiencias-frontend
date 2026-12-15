@@ -145,8 +145,7 @@ const ExperienceList = ({ showAll, mine, experiences }) => {
       await dispatch(
         createBookingThunk({
           experienceId: expId,
-          participants: 1,
-          date: new Date().toISOString(),
+          numberOfParticipants: 1,
         })
       ).unwrap();
 
