@@ -234,7 +234,7 @@ const AddExperience = () => {
 
         <div className="image-uploader-block">
           <label>Imágenes (opcional)</label>
-          <SubirImagen ref={uploaderRef} handleImgURL={handleImgURL} />
+          <SubirImagen ref={uploaderRef} handleImgURL={handleImgURL} onDelete={removeImage} />
 
           {imagesUrls.length > 0 && (
             <div className="images-preview">

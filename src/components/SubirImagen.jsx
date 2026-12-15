@@ -2,7 +2,7 @@ import React, { useId, useState, useImperativeHandle, forwardRef } from "react";
 import BotonSubir from "./BotonSubir";
 import { uploadImage, deleteImage } from "../services/imageService.mjs";
 
-const SubirImagen = forwardRef(({ handleImgURL }, ref) => {
+const SubirImagen = forwardRef(({ handleImgURL, onDelete }, ref) => {
   const [preview, setPreview] = useState(null);
   const [imageData, setImageData] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -53,6 +53,7 @@ const SubirImagen = forwardRef(({ handleImgURL }, ref) => {
     setLoading(true);
     try {
       await deleteImage(imageData.public_id);
+      onDelete(imageData.secure_url);
       alert("🗑️ Imagen eliminada con éxito");
       setPreview(null);
       setImageData(null);
@@ -102,11 +103,11 @@ const SubirImagen = forwardRef(({ handleImgURL }, ref) => {
 
       <div style={{ marginTop: 20 }}>
         {!imageData ? (
-          <button onClick={handleUpload} disabled={loading || !preview}>
+          <button type="button" onClick={handleUpload} disabled={loading || !preview}>
             {loading ? "Subiendo..." : "Subir Imagen"}
           </button>
         ) : (
-          <button onClick={handleDelete} disabled={loading}>
+          <button type="button" onClick={handleDelete} disabled={loading}>
             {loading ? "Eliminando..." : "Eliminar Imagen"}
           </button>
         )}
