@@ -22,3 +22,8 @@ export const getMyBookingsService = async () => {
     },
   });
 };
+
+export const cancelBookingService = (id) =>
+  axios.patch(`${API_URL}/bookings/${id}/cancel`, {}, {
+    headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
+  });

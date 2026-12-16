@@ -1,6 +1,7 @@
 import { createSlice } from "@reduxjs/toolkit";
 import {
   getExperienciasThunk,
+  refreshExperience,
   getExperienciasByUserThunk,
   addExperienciaThunk,
   updateExperienciaThunk,
@@ -48,6 +49,24 @@ const experienciasSlice = createSlice({
       .addCase(getExperienciasThunk.rejected, (state, action) => {
         state.loading = false;
         state.error = action.payload || "Error al cargar experiencias";
+      });
+
+    builder
+      .addCase(refreshExperience.fulfilled, (state, action) => {
+        const index = state.list.findIndex(exp => exp.id === action.meta.arg);
+        if (index !== -1) state.list[index] = normalizeExp(action.payload);
+      })
+      .addCase(refreshExperience.rejected, (state, action) => {
+        const id = action.meta.arg;
+        if (action.payload === 404) {
+          state.list = state.list.filter(exp => exp.id !== id);
+          return;
+        }
+        const exp = state.list.find(item => item.id === id);
+        if (exp) {
+          exp.isAvailable = false;
+          exp.availableSpots = null;
+        }
       });
 
     // ===== GET BY USER =====

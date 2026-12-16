@@ -1,6 +1,6 @@
 // src/redux/features/bookings/bookingsSlice.js
 import { createSlice } from "@reduxjs/toolkit";
-import { createBookingThunk, getMyBookingsThunk } from "./bookingThunk";
+import { cancelBookingThunk, createBookingThunk, getMyBookingsThunk } from "./bookingThunk";
 
 const bookingsSlice = createSlice({
   name: "bookingsSlice",
@@ -26,6 +26,9 @@ const bookingsSlice = createSlice({
         state.error = action.payload;
       })
 
+      .addCase(cancelBookingThunk.fulfilled, (state, action) => {
+        state.list = state.list.filter(booking => booking._id !== action.payload);
+      })
       // === Obtener reservas ===
       .addCase(getMyBookingsThunk.pending, (state) => {
         state.loading = true;

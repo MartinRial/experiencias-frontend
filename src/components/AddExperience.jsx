@@ -1,10 +1,7 @@
 // src/components/AddExperience.jsx
 import React, { useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import {
-  addExperienciaThunk,
-  getExperienciasByUserThunk,
-} from "../redux/features/experiences/experienceThunk";
+import { addExperienciaThunk } from "../redux/features/experiences/experienceThunk";
 import Spinner from "./Spinner";
 import { toast } from "react-toastify";
 import axios from "axios";
@@ -52,13 +49,6 @@ const AddExperience = () => {
     fetchCategories();
   }, []);
 
-  // Cargar experiencias del usuario
-  useEffect(() => {
-    if (user?.id || user?._id) {
-      dispatch(getExperienciasByUserThunk());
-    }
-  }, [dispatch, user]);
-
   const handleChange = (e) => {
     const { name, value } = e.target;
     setForm((prev) => ({ ...prev, [name]: value }));
@@ -103,13 +93,11 @@ const AddExperience = () => {
       capacity: Number(capacity),
       date: new Date(date).toISOString(),
       location: department,
-      category,
+      category: categories.find(item => item._id === category) ?? category,
       images: imagesUrls,
     };
 
-
     const result = await dispatch(addExperienciaThunk(payload));
-
 
     if (addExperienciaThunk.fulfilled.match(result)) {
       toast.success("Experiencia creada exitosamente ");

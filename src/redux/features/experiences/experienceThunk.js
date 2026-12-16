@@ -1,6 +1,7 @@
 import { createAsyncThunk } from "@reduxjs/toolkit";
 import {
   getExperienciasService,
+  getExperienciaService,
   getExperienciasByUserService,
   addExperienciaService,
   updateExperienciaService,
@@ -21,6 +22,22 @@ export const getExperienciasThunk = createAsyncThunk(
           "Error al obtener experiencias"
       );
     }
+  }
+);
+
+export const refreshExperience = createAsyncThunk(
+  "experiencias/refresh",
+  async (id, { rejectWithValue }) => {
+    try {
+      const response = await getExperienciaService(id);
+      return response.data.data;
+    } catch (error) {
+      return rejectWithValue(error.response?.status ?? 0);
+    }
+  },
+  {
+    condition: (id, { getState }) =>
+      Boolean(getState().experienciasSlice.list?.some(exp => exp.id === id)),
   }
 );
 
@@ -46,13 +63,10 @@ export const addExperienciaThunk = createAsyncThunk(
   "experiencias/add",
   async (payload, { rejectWithValue }) => {
     try {
-      const response = await addExperienciaService(payload);
-      
-      
+      const { category } = payload;
+      const response = await addExperienciaService({ ...payload, category: category._id ?? category });
       const experience = response.data?.data || response.data?.experience || response.data;
-      
-      
-      return experience;
+      return experience.category === category._id ? { ...experience, category } : experience;
     } catch (error) {
       return rejectWithValue(
         error?.response?.data?.message ||

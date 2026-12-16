@@ -1,17 +1,32 @@
 // src/components/Bookings.jsx
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
+import { toast } from "react-toastify";
 import { useDispatch, useSelector } from "react-redux";
-import { getMyBookingsThunk } from "../redux/features/bookings/bookingThunk";
+import { cancelBookingThunk, getMyBookingsThunk } from "../redux/features/bookings/bookingThunk";
 import Spinner from "./Spinner";
 import "../styles/Bookings.css";
 
 const Bookings = () => {
   const dispatch = useDispatch();
   const { list, loading, error } = useSelector((state) => state.bookingsSlice);
+  const [cancelling, setCancelling] = useState(null);
 
   useEffect(() => {
     dispatch(getMyBookingsThunk());
   }, [dispatch]);
+
+  const handleCancel = async booking => {
+    if (!window.confirm("¿Cancelar esta reserva?")) return;
+    setCancelling(booking._id);
+    try {
+      await dispatch(cancelBookingThunk(booking)).unwrap();
+      toast.success("Reserva cancelada");
+    } catch (message) {
+      toast.error(message);
+    } finally {
+      setCancelling(null);
+    }
+  };
 
   if (loading) return <Spinner />;
   if (error) return <p className="error">❌ {error}</p>;
@@ -32,8 +47,14 @@ const Bookings = () => {
               <p>📍 Lugar: {reserva.experience?.location}</p>
               <p>
                 📆 Fecha:{" "}
-                {new Date(reserva.createdAt).toLocaleDateString("es-UY")}
+                {new Date(reserva.experience?.date).toLocaleString("es-UY")}
               </p>
+              {Date.parse(reserva.experience?.date) > Date.now() && (
+                <button type="button" className="btn-cancel" disabled={Boolean(cancelling)}
+                  onClick={() => handleCancel(reserva)}>
+                  {cancelling === reserva._id ? "Cancelando..." : "Cancelar reserva"}
+                </button>
+              )}
             </li>
           ))}
         </ul>

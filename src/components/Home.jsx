@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import ExperienceList from "./ExperienceList";
 import { getExperienciasThunk } from "../redux/features/experiences/experienceThunk";
 import { logout } from "../redux/features/user/userSlice";
+import { hasAvailableSpots, useAvailability } from "../utils/availability";
 import { toast } from "react-toastify";
 import "../styles/Home.css";
 
@@ -11,10 +12,10 @@ const Home = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { user } = useSelector((s) => s.userSlice);
-  const { list } = useSelector((s) => s.experienciasSlice);
+  const { list, loading, error } = useSelector((s) => s.experienciasSlice);
+  const experiences = useAvailability(list);
 
   useEffect(() => {
-    // Cargar todas las experiencias disponibles
     dispatch(getExperienciasThunk());
   }, [dispatch]);
 
@@ -25,8 +26,10 @@ const Home = () => {
   };
 
   // Calcular estadísticas del usuario
-  const totalExperiencias = list?.length || 0;
-  const experienciasDisponibles = list?.filter(exp => exp.capacity > 0).length || 0;
+  const totalExperiencias = loading || error ? "—" : experiences.length;
+  const experienciasDisponibles = loading || error || experiences.some(exp => exp.availableSpots == null)
+    ? "—"
+    : experiences.filter(hasAvailableSpots).length;
 
   return (
     <div className="home-container">
@@ -88,7 +91,7 @@ const Home = () => {
 
       {/* LISTADO DE EXPERIENCIAS */}
       <div className="home-section">
-        <ExperienceList showAll={true} mine={false} />
+        <ExperienceList showAll experiences={experiences} />
       </div>
     </div>
   );

@@ -20,12 +20,12 @@ ChartJS.register(
   Legend
 );
 
-const Grafica = ({ etiquetas, datos }) => {
+const Grafica = ({ etiquetas, datos, label = "Cantidad" }) => {
   const data = {
     labels: etiquetas,
     datasets: [
       {
-        label: "Cantidad",
+        label,
         data: datos,
         backgroundColor: [
           "rgba(102, 126, 234, 0.8)",

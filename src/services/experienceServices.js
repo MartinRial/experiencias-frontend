@@ -11,17 +11,19 @@ export const getExperienciasService = async () => {
   });
 };
 
+export const getExperienciaService = (id) =>
+  axios.get(`${API_URL}/experiences/${id}`, {
+    headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
+  });
+
 export const getExperienciasByUserService = async () => {
   const token = localStorage.getItem("token");
   const user = JSON.parse(localStorage.getItem("user"));
   const userId = user?._id || user?.id;
 
   if (!userId) {
-    console.error("❌ No se encontró userId en localStorage:", user);
     throw new Error("Usuario no identificado. Vuelve a iniciar sesión.");
   }
-
-  console.log("🔍 Cargando experiencias del usuario:", userId);
 
   return axios.get(`${API_URL}/experiences/user/${userId}`, {
     headers: { Authorization: `Bearer ${token}` },

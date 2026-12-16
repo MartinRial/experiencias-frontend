@@ -1,40 +1,24 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { toast } from "react-toastify";
 import Spinner from "./Spinner";
 import {
-  getExperienciasThunk,
-  getExperienciasByUserThunk,
   updateExperienciaThunk,
   deleteExperienciaThunk,
 } from "../redux/features/experiences/experienceThunk";
 import { createBookingThunk } from "../redux/features/bookings/bookingThunk";
+import { hasAvailableSpots } from "../utils/availability";
 import "../styles/ExperienceList.css";
 
-const ExperienceList = ({ showAll, mine, experiences }) => {
+const ExperienceList = ({ showAll, mine, experiences: list }) => {
   const dispatch = useDispatch();
 
-  const { list: reduxList, loading, error } = useSelector(
-    (s) => s.experienciasSlice
-  );
+  const { loading, error } = useSelector((s) => s.experienciasSlice);
   const { user } = useSelector((s) => s.userSlice);
-  const { loading: bookingLoading } = useSelector(
-    (s) => s.bookingsSlice
-  );
-
-  const list = experiences || reduxList;
 
   const [editingId, setEditingId] = useState(null);
   const [editPrice, setEditPrice] = useState("");
   const [bookingExperienceId, setBookingExperienceId] = useState(null);
-
-  useEffect(() => {
-    if (experiences) return;
-
-    dispatch(
-      mine ? getExperienciasByUserThunk() : getExperienciasThunk()
-    );
-  }, [dispatch, mine, experiences]);
 
   const handleEditClick = (exp) => {
     setEditingId(exp.id || exp._id);
@@ -134,8 +118,8 @@ const ExperienceList = ({ showAll, mine, experiences }) => {
       return;
     }
 
-    if (exp.capacity <= 0) {
-      toast.error("❌ No hay cupos disponibles");
+    if (exp.hasConfirmedBooking || !hasAvailableSpots(exp)) {
+      toast.error("Esta experiencia ya no está disponible");
       return;
     }
 
@@ -151,9 +135,6 @@ const ExperienceList = ({ showAll, mine, experiences }) => {
 
       toast.success("🎉 ¡Reserva realizada con éxito!");
 
-      dispatch(
-        mine ? getExperienciasByUserThunk() : getExperienciasThunk()
-      );
     } catch (error) {
       toast.error(`❌ ${error}`);
     } finally {
@@ -161,7 +142,7 @@ const ExperienceList = ({ showAll, mine, experiences }) => {
     }
   };
 
-  if (loading && !experiences) return <Spinner />;
+  if (loading && showAll) return <Spinner />;
   if (error) return <div className="alert-error">⚠️ {error}</div>;
   if (!list?.length) {
     return (
@@ -173,7 +154,7 @@ const ExperienceList = ({ showAll, mine, experiences }) => {
 
   return (
     <div className="experience-list-container">
-      {!experiences && (
+      {showAll && (
         <>
           <h2 className="list-title">
             {mine ? "📋 Mis Experiencias" : "🌟 Descubre Experiencias Únicas"}
@@ -192,7 +173,12 @@ const ExperienceList = ({ showAll, mine, experiences }) => {
           const hasImages = Array.isArray(exp.images) && exp.images.length > 0;
           const isEditing = editingId === expId;
           const isBooking = bookingExperienceId === expId;
-          const hasCapacity = exp.capacity > 0;
+          const available = hasAvailableSpots(exp);
+          const canBook = available && !exp.hasConfirmedBooking;
+          const unavailableLabel = exp.isExpired
+            ? "Vencida"
+            : exp.availableSpots == null ? "Disponibilidad sin confirmar" : "Sin cupos";
+          const bookingLabel = exp.hasConfirmedBooking ? "Ya reservaste" : "🎫 Reservar Ahora";
 
           return (
             <div key={expId} className="experience-card">
@@ -220,8 +206,8 @@ const ExperienceList = ({ showAll, mine, experiences }) => {
                   </div>
                 )}
 
-                {!hasCapacity && (
-                  <div className="sold-out-badge">❌ SIN CUPOS</div>
+                {!available && (
+                  <div className="sold-out-badge">❌ {unavailableLabel.toUpperCase()}</div>
                 )}
               </div>
 
@@ -267,10 +253,11 @@ const ExperienceList = ({ showAll, mine, experiences }) => {
                   <div className="exp-detail">
                     <span className="icon">👥</span>
                     <span
-                      className={!hasCapacity ? "text-danger" : ""}
+                      className={!available ? "text-danger" : ""}
                     >
-                      {exp.capacity}{" "}
-                      {hasCapacity ? "cupos" : "SIN CUPOS"}
+                      {available
+                        ? `${exp.availableSpots} ${exp.availableSpots === 1 ? "cupo disponible" : "cupos disponibles"}`
+                        : unavailableLabel}
                     </span>
                   </div>
 
@@ -290,16 +277,12 @@ const ExperienceList = ({ showAll, mine, experiences }) => {
                   {user?.role === "user" && showAll && (
                     <button
                       className={`btn-primary ${
-                        !hasCapacity ? "btn-disabled" : ""
+                        !canBook ? "btn-disabled" : ""
                       }`}
                       onClick={() => handleBook(exp)}
-                      disabled={!hasCapacity || isBooking}
+                      disabled={!canBook || Boolean(bookingExperienceId)}
                     >
-                      {isBooking
-                        ? "Reservando..."
-                        : !hasCapacity
-                        ? "❌ Sin cupos"
-                        : "🎫 Reservar Ahora"}
+                      {isBooking ? "Reservando..." : available ? bookingLabel : `❌ ${unavailableLabel}`}
                     </button>
                   )}
 

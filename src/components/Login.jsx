@@ -8,7 +8,6 @@ import { useTranslation } from "react-i18next";
 
 import { getLoginSchema } from "../schemas";
 import { loginUserThunk } from "../redux/features/user/userThunk";
-import { getExperienciasByUserThunk } from "../redux/features/experiences/experienceThunk";
 import { resetExperiencias } from "../redux/features/experiences/experienceSlice";
 
 import "../styles/Login.css";
@@ -40,12 +39,6 @@ const Login = () => {
 
         if (loginUserThunk.fulfilled.match(result)) {
           toast.success("Bienvenido a tus experiencias ✨");
-
-          const userLogged = result.payload?.user;
-
-          if (userLogged?.role === "creator") {
-            await dispatch(getExperienciasByUserThunk());
-          }
 
           navigate("/dashboard", { replace: true });
           resetForm();

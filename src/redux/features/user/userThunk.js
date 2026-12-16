@@ -1,7 +1,6 @@
 // src/redux/features/user/userThunk.js
 import { createAsyncThunk } from "@reduxjs/toolkit";
 import { loginService, registerService } from "../../../services/userServices";
-import { getExperienciasByUserThunk } from "../experiences/experienceThunk";
 import { resetExperiencias } from "../experiences/experienceSlice";
 import { upgradePlanService } from "../../../services/userServices";
 
@@ -23,9 +22,6 @@ export const loginUserThunk = createAsyncThunk(
       localStorage.setItem("user", JSON.stringify(finalUser));
 
       dispatch(resetExperiencias());
-      if (finalUser.role === "creator") {
-        dispatch(getExperienciasByUserThunk());
-      }
 
       return { token, user: finalUser };
     } catch (error) {
