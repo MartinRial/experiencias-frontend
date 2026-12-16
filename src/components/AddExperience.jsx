@@ -1,11 +1,11 @@
 // src/components/AddExperience.jsx
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { addExperienciaThunk } from "../redux/features/experiences/experienceThunk";
 import Spinner from "./Spinner";
 import { toast } from "react-toastify";
-import axios from "axios";
-import { API_URL } from "../config/api";
+import { getCategoriesThunk } from "../redux/features/categories/categoryThunk";
+import { deleteImage } from "../services/imageService.mjs";
 import { DEPARTAMENTOS_URUGUAY } from "../utils/deptos";
 import SubirImagen from "./SubirImagen";
 import "../styles/AddExperience.css";
@@ -13,7 +13,7 @@ import "../styles/AddExperience.css";
 const AddExperience = () => {
   const dispatch = useDispatch();
   const { user } = useSelector((s) => s.userSlice);
-  const { list, loading } = useSelector((s) => s.experienciasSlice);
+  const { ownList: list, ownLoading: loading } = useSelector((s) => s.experienciasSlice);
 
   const [form, setForm] = useState({
     title: "",
@@ -25,53 +25,38 @@ const AddExperience = () => {
     category: "",
   });
 
-  const [imagesUrls, setImagesUrls] = useState([]);
-  const uploaderRef = useRef(null);
-
-  const [categories, setCategories] = useState([]);
-  const [loadingCategories, setLoadingCategories] = useState(true);
+  const [images, setImages] = useState([]);
+  const [imageBusy, setImageBusy] = useState(false);
+  const { list: categories, loading: loadingCategories, error: categoriesError } =
+    useSelector(s => s.categorySlice);
 
   const MAX_EXPERIENCIAS_PLUS = 10;
   const MAX_IMAGENES = 5;
 
-  // Cargar categorías
   useEffect(() => {
-    const fetchCategories = async () => {
-      try {
-        const res = await axios.get(`${API_URL}/categories`);
-        setCategories(Array.isArray(res.data?.data) ? res.data.data : []);
-      } catch (err) {
-        toast.error("No se pudieron cargar las categorías");
-      } finally {
-        setLoadingCategories(false);
-      }
-    };
-    fetchCategories();
-  }, []);
+    dispatch(getCategoriesThunk());
+  }, [dispatch]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
     setForm((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleImgURL = (url) => {
-    if (!url) return;
-    setImagesUrls((prev) => {
-      if (prev.includes(url)) return prev;
-      if (prev.length >= MAX_IMAGENES) {
-        toast.warn(`Máximo ${MAX_IMAGENES} imágenes por experiencia`);
-        return prev;
-      }
-      return [...prev, url];
-    });
-  };
-
-  const removeImage = (url) => {
-    setImagesUrls((prev) => prev.filter((u) => u !== url));
+  const removeImage = async publicId => {
+    setImageBusy(true);
+    try {
+      await deleteImage(publicId);
+      setImages(previous => previous.filter(image => image.public_id !== publicId));
+    } catch (error) {
+      toast.error(error.response?.data?.message || "No se pudo eliminar la imagen");
+    } finally {
+      setImageBusy(false);
+    }
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (imageBusy || loading) return;
 
     // Validar límite de plan
     if (user?.plan === "plus" && list.length >= MAX_EXPERIENCIAS_PLUS) {
@@ -81,8 +66,13 @@ const AddExperience = () => {
 
     // Validar campos
     const { title, description, price, capacity, date, department, category } = form;
-    if (!title || !description || !price || !capacity || !date || !department || !category) {
+    if (!title.trim() || !description.trim() || !price || !capacity || !date || !department || !category) {
       toast.error("Por favor completa todos los campos obligatorios");
+      return;
+    }
+
+    if (Number(price) <= 0 || !Number.isInteger(Number(capacity)) || Number(capacity) < 1 || Date.parse(date) <= Date.now()) {
+      toast.warning("Revisa el precio, la capacidad y la fecha futura de la experiencia");
       return;
     }
 
@@ -94,7 +84,7 @@ const AddExperience = () => {
       date: new Date(date).toISOString(),
       location: department,
       category: categories.find(item => item._id === category) ?? category,
-      images: imagesUrls,
+      images: images.map(image => image.secure_url),
     };
 
     const result = await dispatch(addExperienciaThunk(payload));
@@ -112,8 +102,7 @@ const AddExperience = () => {
         department: "",
         category: "",
       });
-      setImagesUrls([]);
-      uploaderRef.current?.reset?.();
+      setImages([]);
     } else {
       toast.error(result.payload || "Error al crear la experiencia");
     }
@@ -171,7 +160,8 @@ const AddExperience = () => {
             <input
               type="number"
               name="price"
-              min="0"
+              min="0.01"
+              step="0.01"
               value={form.price}
               onChange={handleChange}
               required
@@ -209,6 +199,8 @@ const AddExperience = () => {
           <option value="">-- Selecciona una categoría --</option>
           {loadingCategories ? (
             <option disabled>Cargando categorías...</option>
+          ) : categoriesError ? (
+            <option disabled>No se pudieron cargar las categorías</option>
           ) : categories.length > 0 ? (
             categories.map((cat) => (
               <option key={cat._id} value={cat._id}>
@@ -222,17 +214,22 @@ const AddExperience = () => {
 
         <div className="image-uploader-block">
           <label>Imágenes (opcional)</label>
-          <SubirImagen ref={uploaderRef} handleImgURL={handleImgURL} onDelete={removeImage} />
+          <SubirImagen onUpload={image => setImages(previous => [...previous, image])}
+            busy={imageBusy} setBusy={setImageBusy} full={images.length >= MAX_IMAGENES} />
 
-          {imagesUrls.length > 0 && (
+          {images.length > 0 && (
             <div className="images-preview">
-              {imagesUrls.map((url) => (
-                <div key={url} className="img-mini">
-                  <img src={url} alt="Preview" />
+              {images.map(({ secure_url: url, public_id: publicId }) => (
+                <div key={publicId} className="img-mini">
+                  <a href={url} target="_blank" rel="noreferrer" title={publicId}>
+                    <img src={url} alt="Preview" />
+                  </a>
                   <button
                     type="button"
                     className="btn-remove-img"
-                    onClick={() => removeImage(url)}
+                    aria-label="Eliminar imagen"
+                    disabled={imageBusy}
+                    onClick={() => removeImage(publicId)}
                   >
                     ✕
                   </button>
@@ -242,7 +239,7 @@ const AddExperience = () => {
           )}
         </div>
 
-        <button type="submit" className="btn-submit" disabled={limiteAlcanzado || loading}>
+        <button type="submit" className="btn-submit" disabled={limiteAlcanzado || loading || imageBusy || loadingCategories}>
           {limiteAlcanzado ? "🚫 Límite alcanzado" : "➕ Agregar Experiencia"}
         </button>
       </form>

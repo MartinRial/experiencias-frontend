@@ -1,5 +1,5 @@
 // src/components/Login.jsx
-import React, { useEffect, useMemo } from "react";
+import React, { useMemo } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate, Link } from "react-router-dom";
 import { useFormik } from "formik";
@@ -8,7 +8,6 @@ import { useTranslation } from "react-i18next";
 
 import { getLoginSchema } from "../schemas";
 import { loginUserThunk } from "../redux/features/user/userThunk";
-import { resetExperiencias } from "../redux/features/experiences/experienceSlice";
 
 import "../styles/Login.css";
 
@@ -20,7 +19,7 @@ const initialValues = {
 const Login = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const { loading, error } = useSelector((state) => state.userSlice);
+  const { loading } = useSelector((state) => state.userSlice);
   const { t, i18n } = useTranslation();
 
   const validationSchema = useMemo(
@@ -33,14 +32,12 @@ const Login = () => {
     validationSchema,
     onSubmit: async (values, { resetForm }) => {
       try {
-        dispatch(resetExperiencias());
-
         const result = await dispatch(loginUserThunk(values));
 
         if (loginUserThunk.fulfilled.match(result)) {
           toast.success("Bienvenido a tus experiencias ✨");
 
-          navigate("/dashboard", { replace: true });
+          navigate(result.payload.user.role === "creator" ? "/dashboard" : "/home", { replace: true });
           resetForm();
         } else {
           toast.error(result.payload || "Error al iniciar sesión");
@@ -51,9 +48,6 @@ const Login = () => {
     },
   });
 
-  useEffect(() => {
-    if (error) toast.error(error);
-  }, [error]);
 
   return (
     <div className="login-container">

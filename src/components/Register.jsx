@@ -21,7 +21,7 @@ const Register = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
-  const { token, error, loading } = useSelector((state) => state.userSlice);
+  const { user, error, loading } = useSelector((state) => state.userSlice);
 
   const { t, i18n } = useTranslation();
 
@@ -44,13 +44,12 @@ const Register = () => {
     },
   });
 
-  // si ya tengo token -> autologin exitoso -> voy al dashboard
   useEffect(() => {
-    if (token) {
+    if (user) {
       toast.success(t("register.success") || "Registro exitoso. Bienvenido 👋");
-      navigate("/dashboard", { replace: true });
+      navigate(user.role === "creator" ? "/dashboard" : "/home", { replace: true });
     }
-  }, [token, navigate, t]);
+  }, [user, navigate, t]);
 
   // si hay error del backend -> mostrarlo
   useEffect(() => {

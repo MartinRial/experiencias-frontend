@@ -7,13 +7,13 @@ import "../styles/UpgradePlan.css";
 const UpgradePlan = () => {
   const dispatch = useDispatch();
   const { user } = useSelector((state) => state.userSlice);
-  const { list } = useSelector((state) => state.experienciasSlice);
+  const { ownList: list } = useSelector((state) => state.experienciasSlice);
   const [loading, setLoading] = useState(false);
 
   if (!user) return null;
 
   const isPremium = user.plan === "premium";
-  const currentLimit = isPremium ? 10 : 5;
+  const currentLimit = 10;
   const currentCount = list?.length || 0;
   const percentage = Math.min((currentCount / currentLimit) * 100, 100);
 
@@ -37,7 +37,7 @@ const UpgradePlan = () => {
           {isPremium ? "⭐ Plan Premium" : "💼 Cambio de Plan"}
         </h3>
         <span className={`plan-badge ${isPremium ? "premium" : "free"}`}>
-          {isPremium ? "PREMIUM" : "FREE"}
+          {isPremium ? "PREMIUM" : "PLUS"}
         </span>
       </div>
 
@@ -85,9 +85,9 @@ const UpgradePlan = () => {
             <div className="comparison-row">
               <span className="comparison-label">📝 Experiencias</span>
               <div className="comparison-values">
-                <span className="current-value">5</span>
+                <span className="current-value">{currentLimit}</span>
                 <span className="arrow">→</span>
-                <span className="premium-value">10</span>
+                <span className="premium-value">Ilimitadas</span>
               </div>
             </div>
             <div className="comparison-row">

@@ -19,6 +19,7 @@ const ExperienceList = ({ showAll, mine, experiences: list }) => {
   const [editingId, setEditingId] = useState(null);
   const [editPrice, setEditPrice] = useState("");
   const [bookingExperienceId, setBookingExperienceId] = useState(null);
+  const [failedImages, setFailedImages] = useState([]);
 
   const handleEditClick = (exp) => {
     setEditingId(exp.id || exp._id);
@@ -143,7 +144,7 @@ const ExperienceList = ({ showAll, mine, experiences: list }) => {
   };
 
   if (loading && showAll) return <Spinner />;
-  if (error) return <div className="alert-error">⚠️ {error}</div>;
+  if (error && showAll) return <div className="alert-error">⚠️ {error}</div>;
   if (!list?.length) {
     return (
       <div className="empty-state">
@@ -170,7 +171,7 @@ const ExperienceList = ({ showAll, mine, experiences: list }) => {
       <div className="experience-grid">
         {list.map((exp) => {
           const expId = exp.id || exp._id;
-          const hasImages = Array.isArray(exp.images) && exp.images.length > 0;
+          const hasImages = exp.images?.length > 0 && !failedImages.includes(exp.images[0]);
           const isEditing = editingId === expId;
           const isBooking = bookingExperienceId === expId;
           const available = hasAvailableSpots(exp);
@@ -188,10 +189,7 @@ const ExperienceList = ({ showAll, mine, experiences: list }) => {
                     <img
                       src={exp.images[0]}
                       alt={exp.title}
-                      onError={(e) => {
-                        e.target.src =
-                          "https://via.placeholder.com/400x250/667eea/ffffff?text=Sin+Imagen";
-                      }}
+                      onError={() => setFailedImages(previous => [...previous, exp.images[0]])}
                     />
                     {exp.images.length > 1 && (
                       <span className="img-count">

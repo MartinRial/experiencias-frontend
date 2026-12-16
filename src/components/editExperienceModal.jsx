@@ -6,7 +6,7 @@ import "../styles/EditExperienceModal.css";
 
 const EditExperienceModal = ({ experience, onClose }) => {
   const dispatch = useDispatch();
-  const { loading } = useSelector((state) => state.experienciasSlice);
+  const { ownLoading: loading } = useSelector((state) => state.experienciasSlice);
 
   const [formData, setFormData] = useState({
     title: "",

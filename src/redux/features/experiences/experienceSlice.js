@@ -1,4 +1,4 @@
-import { createSlice } from "@reduxjs/toolkit";
+import { createSlice, isAnyOf } from "@reduxjs/toolkit";
 import {
   getExperienciasThunk,
   refreshExperience,
@@ -8,50 +8,37 @@ import {
   deleteExperienciaThunk,
 } from "./experienceThunk";
 
-const normalizeExp = (exp) => {  
-  const normalized = {
-    ...exp,
-    id: exp.id ?? exp._id,
-    images: Array.isArray(exp.images) ? exp.images : [],
-  };
-  
-  
-  
-  return normalized;
-};
+const normalizeExp = exp => ({
+  ...exp,
+  id: exp.id ?? exp._id,
+  images: Array.isArray(exp.images) ? exp.images : [],
+});
 
-const initialState = {
-  list: [],
-  loading: false,
-  error: null,
-};
+const ownRequests = [
+  getExperienciasByUserThunk, addExperienciaThunk, updateExperienciaThunk, deleteExperienciaThunk,
+];
 
 const experienciasSlice = createSlice({
   name: "experienciasSlice",
-  initialState,
-  reducers: {
-    resetExperiencias: (state) => {
-      state.list = [];
-      state.error = null;
-    },
+  initialState: {
+    list: [], loading: false, error: null,
+    ownList: [], ownLoading: false, ownError: null,
   },
-  extraReducers: (builder) => {
-    // ===== GET ALL =====
+  reducers: {},
+  extraReducers: builder => {
     builder
-      .addCase(getExperienciasThunk.pending, (state) => {
+      .addCase(getExperienciasThunk.pending, state => {
         state.loading = true;
         state.error = null;
       })
       .addCase(getExperienciasThunk.fulfilled, (state, action) => {
         state.loading = false;
-        state.list = (action.payload || []).map(normalizeExp);
+        state.list = action.payload.map(normalizeExp);
       })
       .addCase(getExperienciasThunk.rejected, (state, action) => {
         state.loading = false;
-        state.error = action.payload || "Error al cargar experiencias";
-      });
-
-    builder
+        state.error = action.payload;
+      })
       .addCase(refreshExperience.fulfilled, (state, action) => {
         const index = state.list.findIndex(exp => exp.id === action.meta.arg);
         if (index !== -1) state.list[index] = normalizeExp(action.payload);
@@ -67,96 +54,32 @@ const experienciasSlice = createSlice({
           exp.isAvailable = false;
           exp.availableSpots = null;
         }
-      });
-
-    // ===== GET BY USER =====
-    builder
-      .addCase(getExperienciasByUserThunk.pending, (state) => {
-        state.loading = true;
-        state.error = null;
       })
       .addCase(getExperienciasByUserThunk.fulfilled, (state, action) => {
-        state.loading = false;
-        state.list = (action.payload || []).map(normalizeExp);
+        state.ownList = action.payload.map(normalizeExp);
       })
       .addCase(getExperienciasByUserThunk.rejected, (state, action) => {
-        state.loading = false;
-        state.error = action.payload || "Error al cargar tus experiencias";
-      });
-
-    // ===== ADD =====
-    builder
-      .addCase(addExperienciaThunk.pending, (state) => {
-        state.loading = true;
-        state.error = null;
+        state.ownError = action.payload;
       })
       .addCase(addExperienciaThunk.fulfilled, (state, action) => {
-        state.loading = false;
-        
-        const newExp = normalizeExp(action.payload);
-        
-        state.list.unshift(newExp);
-      })
-      .addCase(addExperienciaThunk.rejected, (state, action) => {
-        state.loading = false;
-        state.error = action.payload || "Error al agregar experiencia";
-      });
-
-    // ===== UPDATE =====
-    builder
-      .addCase(updateExperienciaThunk.pending, (state) => {
-        state.loading = true;
-        state.error = null;
+        state.ownList.unshift(normalizeExp(action.payload));
       })
       .addCase(updateExperienciaThunk.fulfilled, (state, action) => {
-        state.loading = false;
-        
-        
         const updated = normalizeExp(action.payload);
-        
-        const idx = state.list.findIndex((e) => e.id === updated.id);
-        
-        if (idx !== -1) {
-          state.list[idx] = updated;
-        } 
-        
-      })
-      .addCase(updateExperienciaThunk.rejected, (state, action) => {
-        state.loading = false;
-        state.error = action.payload || "Error al actualizar experiencia";
-      });
-
-    // ===== DELETE =====
-    builder
-      .addCase(deleteExperienciaThunk.pending, (state) => {
-        state.loading = true;
-        state.error = null;
+        const index = state.ownList.findIndex(exp => exp.id === updated.id);
+        if (index !== -1) state.ownList[index] = updated;
       })
       .addCase(deleteExperienciaThunk.fulfilled, (state, action) => {
-        state.loading = false;
-        
-        const deletedId = action.payload;
-        
-        // 👇 CORRECCIÓN: Solo filtrar por 'id' ya que normalizamos
-        const lengthBefore = state.list.length;
-        state.list = state.list.filter((e) => {
-          const keep = e.id !== deletedId;
-          if (!keep) {
-          }
-          return keep;
-        });
-        
-        const lengthAfter = state.list.length;
-        
-        if (lengthBefore === lengthAfter) {
-        }
+        state.ownList = state.ownList.filter(exp => exp.id !== action.payload);
       })
-      .addCase(deleteExperienciaThunk.rejected, (state, action) => {
-        state.loading = false;
-        state.error = action.payload || "Error al eliminar experiencia";
+      .addMatcher(isAnyOf(...ownRequests.map(request => request.pending)), state => {
+        state.ownLoading = true;
+        state.ownError = null;
+      })
+      .addMatcher(isAnyOf(...ownRequests.map(request => request.settled)), state => {
+        state.ownLoading = false;
       });
   },
 });
 
-export const { resetExperiencias } = experienciasSlice.actions;
 export default experienciasSlice.reducer;

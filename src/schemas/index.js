@@ -10,7 +10,7 @@ export const loginSchema = Yup.object({
     .matches(emailRegex, i18n.t("validations.email"))
     .required(i18n.t("validations.required")),
   password: Yup.string()
-    .min(6, i18n.t("validations.min", { min: 6 }))
+    .min(3, i18n.t("validations.min", { min: 3 })).max(20)
     .required(i18n.t("validations.password_required")),
 });
 
@@ -22,14 +22,14 @@ export const getLoginSchema = (t) =>
       .matches(emailRegex, t("validations.email"))
       .required(t("validations.required")),
     password: Yup.string()
-      .min(6, t("validations.min", { min: 6 }))
+      .min(3, t("validations.min", { min: 3 })).max(20)
       .required(t("validations.password_required")),
   });
 
 export const registerSchema = (t) =>
   Yup.object({
     name: Yup.string()
-      .min(2, t("validations.min_name", { min: 2 })) //  nombre con mensaje correcto
+      .trim().min(3, t("validations.min_name", { min: 3 })).max(40)
       .required(t("validations.required")),
 
     email: Yup.string()
@@ -37,7 +37,7 @@ export const registerSchema = (t) =>
       .required(t("validations.required")),
 
     password: Yup.string()
-      .min(6, t("validations.min_password", { min: 6 })) //  contraseña con mensaje correcto
+      .min(6, t("validations.min_password", { min: 6 })).max(20)
       .required(t("validations.password_required")),
 
     repeatPassword: Yup.string()

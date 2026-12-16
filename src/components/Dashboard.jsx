@@ -16,7 +16,7 @@ const Dashboard = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { user } = useSelector((s) => s.userSlice);
-  const { list: stored, loading, error } = useSelector((s) => s.experienciasSlice);
+  const { ownList: stored, ownLoading: loading, ownError: error } = useSelector((s) => s.experienciasSlice);
   const list = useAvailability(stored);
   const [filtroFecha, setFiltroFecha] = useState("all");
 
@@ -103,7 +103,7 @@ const Dashboard = () => {
               <div className="user-details">
                 <p className="user-name">{user?.name || user?.email}</p>
                 <p className="user-role">
-                  {user?.plan === "premium" ? "⭐ Premium" : "🆓 Free"}
+                  {user?.plan === "premium" ? "⭐ Premium" : "Plus"}
                 </p>
               </div>
             </div>
@@ -200,7 +200,7 @@ const Dashboard = () => {
           <div className="section-header">
             <h2>➕ Agregar Nueva Experiencia</h2>
             <p className="section-subtitle">
-              Plan actual: hasta {user?.plan === "premium" ? "10" : "5"} experiencias
+              {user?.plan === "premium" ? "Premium · Experiencias ilimitadas" : "Plus · Hasta 10 experiencias"}
             </p>
           </div>
           

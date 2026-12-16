@@ -44,9 +44,10 @@ export const refreshExperience = createAsyncThunk(
 // ===== GET POR USUARIO =====
 export const getExperienciasByUserThunk = createAsyncThunk(
   "experiencias/getByUser",
-  async (_, { rejectWithValue }) => {
+  async (_, { getState, rejectWithValue }) => {
     try {
-      const response = await getExperienciasByUserService();
+      const { user } = getState().userSlice;
+      const response = await getExperienciasByUserService(user.id ?? user._id);
       return response.data?.experiences || response.data?.data || [];
     } catch (error) {
       return rejectWithValue(

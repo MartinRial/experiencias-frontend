@@ -4,7 +4,7 @@ import "../styles/UsageReport.css";
 
 const UsageReport = () => {
   const user = useSelector((state) => state.userSlice.user);
-  const experiences = useSelector((state) => state.experienciasSlice.list);
+  const experiences = useSelector((state) => state.experienciasSlice.ownList);
 
   if (!user || user.role !== "creator") return null;
 
