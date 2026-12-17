@@ -147,4 +147,15 @@ Plus admite diez experiencias y Premium permite experiencias ilimitadas. Las tar
 4. Confirmá que [`staticwebapp.config.json`](public/staticwebapp.config.json) esté junto a `index.html` en `dist`. El fallback de navegación conserva las rutas de React Router al recargar y excluye recursos estáticos.
 5. Agregá el origen HTTPS de Static Web Apps a `CORS_ORIGINS` en App Service. Verificá la recarga directa de `/login`, `/home`, `/dashboard` y `/mis-reservas` con los roles correspondientes.
 
-Para previsualizar la compilación local usá `npm run preview`. Si probás con la API local, incluí el origen de la vista previa en su configuración CORS. Consultá la [guía de configuración de Static Web Apps](https://learn.microsoft.com/azure/static-web-apps/configuration).
+Para desarrollo con la API local usá `npm run dev`. La compilación de distribución rechaza localhost y dominios de Vercel. Podés inspeccionarla con `npm run preview` sin agregar orígenes locales a la configuración de la API pública. Consultá la [guía de configuración de Static Web Apps](https://learn.microsoft.com/azure/static-web-apps/configuration).
+
+### Publicación con GitHub Actions
+
+El [workflow del frontend](.github/workflows/azure-web.yml) verifica cada push a `feature/production-ready` en el repositorio público. Ejecuta instalación reproducible, auditoría, ESLint, pruebas y una compilación con un dominio reservado de prueba. Esa compilación se descarta. La publicación recompila con la URL de la API real.
+
+1. Comprobá la [cuota del nivel Free](https://learn.microsoft.com/azure/static-web-apps/quotas) y la política regional de la suscripción antes de crear el sitio en `rg-experiencias-uy`. Usá exclusivamente Static Web Apps Free con el dominio HTTPS incluido, rama de producción `feature/production-ready` y sin API integrada. Si no hay región compatible, mantené la publicación desactivada.
+2. Configurá una identidad federada de Azure con el sujeto `repo:MartinRial/experiencias-frontend:ref:refs/heads/feature/production-ready`. Limitá el acceso a leer ese sitio y obtener su token de despliegue. Definí los secretos de Actions `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` y `AZURE_SUBSCRIPTION_ID`. El flujo enmascara el token antes de pasarlo al paso de publicación.
+3. Definí las variables de Actions `AZURE_STATIC_WEB_APP_NAME` y `VITE_API_URL`. Esta última debe coincidir con el dominio HTTPS asignado a App Service seguido de `/api/v1`. Configurá el dominio del sitio en el CORS del backend y comprobá primero la API.
+4. Activá `AZURE_DEPLOY_ENABLED=true` en las variables del repositorio cuando esté listo el entorno. El siguiente push verificará el plan Free, `/health` y CORS. Enviará [`dist` precompilado](https://learn.microsoft.com/azure/static-web-apps/build-configuration) y comprobará las rutas de la SPA. Desactivá la variable para suspender los despliegues.
+
+Los créditos de las fotografías se muestran junto al catálogo y las reservas. Los permisos de las cinco portadas se detallan en el [registro de imágenes de la demo](https://github.com/MartinRial/experiencias-uy/blob/feature/production-ready/scripts/DEMO.md).
