@@ -27,6 +27,7 @@ const AddExperience = () => {
 
   const [images, setImages] = useState([]);
   const [imageBusy, setImageBusy] = useState(false);
+  const [imagePending, setImagePending] = useState(false);
   const { list: categories, loading: loadingCategories, error: categoriesError } =
     useSelector(s => s.categorySlice);
 
@@ -57,6 +58,10 @@ const AddExperience = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (imageBusy || loading) return;
+    if (imagePending) {
+      toast.warning("Subí la foto antes de publicar la experiencia");
+      return;
+    }
 
     // Validar límite de plan
     if (user?.plan === "plus" && list.length >= MAX_EXPERIENCIAS_PLUS) {
@@ -103,6 +108,7 @@ const AddExperience = () => {
         category: "",
       });
       setImages([]);
+      setImagePending(false);
     } else {
       toast.error(result.payload || "Error al crear la experiencia");
     }
@@ -114,40 +120,43 @@ const AddExperience = () => {
 
   return (
     <div className="add-experience-container">
-      <h2 className="title">✨ Agregar Nueva Experiencia</h2>
-      <p className="subtitle">Completa los detalles de tu experiencia</p>
-
       {limiteAlcanzado && (
-        <div className="alert-warning">
-          ⚠️ Has alcanzado el límite de 10 experiencias en tu plan PLUS. <br />
+        <div className="alert-warning" role="status">
+          Alcanzaste el límite de 10 experiencias de tu plan Plus.{" "}
           <strong>Actualiza a PREMIUM</strong> para experiencias ilimitadas.
         </div>
       )}
 
       <form className="form-experience" onSubmit={handleSubmit}>
-        <label>Título *</label>
-        <input
-          type="text"
-          name="title"
-          placeholder="Ej: Tour por Colonia del Sacramento"
-          value={form.title}
-          onChange={handleChange}
-          required
-        />
+        <div className="form-field form-field-full">
+          <label htmlFor="experience-title">Título <span aria-hidden="true">*</span></label>
+          <input
+            id="experience-title"
+            type="text"
+            name="title"
+            placeholder="Ej: Tour por Colonia del Sacramento"
+            value={form.title}
+            onChange={handleChange}
+            required
+          />
+        </div>
 
-        <label>Descripción *</label>
-        <textarea
-          name="description"
-          placeholder="Describe la experiencia..."
-          value={form.description}
-          onChange={handleChange}
-          required
-        />
+        <div className="form-field form-field-full">
+          <label htmlFor="experience-description">Descripción <span aria-hidden="true">*</span></label>
+          <textarea
+            id="experience-description"
+            name="description"
+            placeholder="Describe la experiencia..."
+            value={form.description}
+            onChange={handleChange}
+            required
+          />
+        </div>
 
         <div className="form-row">
-          <div>
-            <label>Departamento *</label>
-            <select name="department" value={form.department} onChange={handleChange} required>
+          <div className="form-field">
+            <label htmlFor="experience-department">Departamento <span aria-hidden="true">*</span></label>
+            <select id="experience-department" name="department" value={form.department} onChange={handleChange} required>
               <option value="">-- Selecciona un departamento --</option>
               {DEPARTAMENTOS_URUGUAY.map((dep) => (
                 <option key={dep} value={dep}>{dep}</option>
@@ -155,9 +164,10 @@ const AddExperience = () => {
             </select>
           </div>
 
-          <div>
-            <label>Precio (USD) *</label>
+          <div className="form-field">
+            <label htmlFor="experience-price">Precio (USD) <span aria-hidden="true">*</span></label>
             <input
+              id="experience-price"
               type="number"
               name="price"
               min="0.01"
@@ -170,9 +180,10 @@ const AddExperience = () => {
         </div>
 
         <div className="form-row">
-          <div>
-            <label>Fecha y hora *</label>
+          <div className="form-field">
+            <label htmlFor="experience-date">Fecha y hora <span aria-hidden="true">*</span></label>
             <input
+              id="experience-date"
               type="datetime-local"
               name="date"
               value={form.date}
@@ -181,9 +192,10 @@ const AddExperience = () => {
             />
           </div>
 
-          <div>
-            <label>Capacidad *</label>
+          <div className="form-field">
+            <label htmlFor="experience-capacity">Capacidad <span aria-hidden="true">*</span></label>
             <input
+              id="experience-capacity"
               type="number"
               name="capacity"
               min="1"
@@ -194,31 +206,37 @@ const AddExperience = () => {
           </div>
         </div>
 
-        <label>Categoría *</label>
-        <select name="category" value={form.category} onChange={handleChange} required>
-          <option value="">-- Selecciona una categoría --</option>
-          {loadingCategories ? (
-            <option disabled>Cargando categorías...</option>
-          ) : categoriesError ? (
-            <option disabled>No se pudieron cargar las categorías</option>
-          ) : categories.length > 0 ? (
-            categories.map((cat) => (
-              <option key={cat._id} value={cat._id}>
-                {cat.icon && `${cat.icon} `}{cat.name}
-              </option>
-            ))
-          ) : (
-            <option disabled>No hay categorías disponibles</option>
-          )}
-        </select>
+        <div className="form-field form-field-full">
+          <label htmlFor="experience-category">Categoría <span aria-hidden="true">*</span></label>
+          <select id="experience-category" name="category" value={form.category} onChange={handleChange} required>
+            <option value="">-- Selecciona una categoría --</option>
+            {loadingCategories ? (
+              <option disabled>Cargando categorías...</option>
+            ) : categoriesError ? (
+              <option disabled>No se pudieron cargar las categorías</option>
+            ) : categories.length > 0 ? (
+              categories.map((cat) => (
+                <option key={cat._id} value={cat._id}>
+                  {cat.name}
+                </option>
+              ))
+            ) : (
+              <option disabled>No hay categorías disponibles</option>
+            )}
+          </select>
+        </div>
 
-        <div className="image-uploader-block">
-          <label>Imágenes (opcional)</label>
+        <div className="image-uploader-block" aria-busy={imageBusy}>
+          <div className="upload-block-heading">
+            <h3>Fotos de la experiencia</h3>
+            <span>Opcional · hasta 5</span>
+          </div>
           <SubirImagen onUpload={image => setImages(previous => [...previous, image])}
-            busy={imageBusy} setBusy={setImageBusy} full={images.length >= MAX_IMAGENES} />
+            onPendingChange={setImagePending} busy={imageBusy} setBusy={setImageBusy}
+            full={images.length >= MAX_IMAGENES} />
 
           {images.length > 0 && (
-            <div className="images-preview">
+            <div className="images-preview" aria-label="Imágenes agregadas">
               {images.map(({ secure_url: url, public_id: publicId }) => (
                 <div key={publicId} className="img-mini">
                   <a href={url} target="_blank" rel="noreferrer" title={publicId}>
@@ -231,7 +249,7 @@ const AddExperience = () => {
                     disabled={imageBusy}
                     onClick={() => removeImage(publicId)}
                   >
-                    ✕
+                    <span aria-hidden="true">×</span>
                   </button>
                 </div>
               ))}
@@ -239,8 +257,8 @@ const AddExperience = () => {
           )}
         </div>
 
-        <button type="submit" className="btn-submit" disabled={limiteAlcanzado || loading || imageBusy || loadingCategories}>
-          {limiteAlcanzado ? "🚫 Límite alcanzado" : "➕ Agregar Experiencia"}
+        <button type="submit" className="btn-submit" disabled={limiteAlcanzado || loading || imageBusy || imagePending || loadingCategories}>
+          {limiteAlcanzado ? "Límite alcanzado" : "Publicar experiencia"}
         </button>
       </form>
     </div>

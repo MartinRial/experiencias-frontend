@@ -2,8 +2,9 @@ import React from "react";
 
 const Spinner = () => {
   return (
-    <div style={{ textAlign: "center", padding: "20px" }}>
-      <p>Cargando...</p>
+    <div className="app-loading" role="status" aria-live="polite" aria-busy="true">
+      <span className="loading-spinner" aria-hidden="true" />
+      <span>Cargando...</span>
     </div>
   );
 };

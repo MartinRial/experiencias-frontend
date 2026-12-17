@@ -8,6 +8,7 @@ import { registerUserThunk } from "../redux/features/user/userThunk";
 import { toast } from "react-toastify";
 import "../styles/Login.css";
 import { useTranslation } from "react-i18next";
+import Icon from "./Icon";
 
 const initialValues = {
   name: "",
@@ -23,10 +24,10 @@ const Register = () => {
 
   const { user, error, loading } = useSelector((state) => state.userSlice);
 
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
 
   // schema dinámico (traduce errores según idioma)
-  const validationSchema = useMemo(() => registerSchema(t), [i18n.language]);
+  const validationSchema = useMemo(() => registerSchema(t), [t]);
 
   const formik = useFormik({
     initialValues,
@@ -46,7 +47,7 @@ const Register = () => {
 
   useEffect(() => {
     if (user) {
-      toast.success(t("register.success") || "Registro exitoso. Bienvenido 👋");
+      toast.success(t("register.success") || "Registro exitoso. Bienvenido");
       navigate(user.role === "creator" ? "/dashboard" : "/home", { replace: true });
     }
   }, [user, navigate, t]);
@@ -59,15 +60,32 @@ const Register = () => {
   }, [error]);
 
   return (
-    <div className="login-container">
-      <div className="login-card">
-        <h2 className="login-title">{t("register.title") || "Crear cuenta"}</h2>
+    <div className="auth-page auth-page-register login-container">
+      <aside className="auth-brand-panel">
+        <Link className="auth-brand" to="/register">
+          <span className="auth-brand-icon"><Icon name="uruguayCompass" size={25} /></span>
+          <span>Experiencias <strong>UY</strong></span>
+        </Link>
+        <div className="auth-story">
+          <p className="auth-eyebrow">CADA VIAJE TIENE SU HISTORIA</p>
+          <h1>Compartí lo que hace único a Uruguay.</h1>
+          <p>Creá tu cuenta para reservar momentos especiales o publicar experiencias para otros viajeros.</p>
+        </div>
+        <p className="auth-location"><Icon name="location" size={17} /> Hecho para descubrir Uruguay</p>
+      </aside>
 
-        <form onSubmit={formik.handleSubmit}>
+      <main className="auth-content">
+        <div className="login-card register-card">
+          <p className="auth-kicker">SUMATE A LA COMUNIDAD</p>
+          <h2 className="login-title">{t("register.title") || "Crear cuenta"}</h2>
+          <p className="auth-description">Completá tus datos para comenzar.</p>
+
+          <form onSubmit={formik.handleSubmit}>
           {/* Nombre */}
           <div className="form-group">
-            <label>{t("register.name_label") || "Nombre"}</label>
+            <label htmlFor="register-name">{t("register.name_label") || "Nombre"}</label>
             <input
+              id="register-name"
               type="text"
               name="name"
               placeholder={t("register.name_placeholder") || "Tu nombre"}
@@ -83,8 +101,9 @@ const Register = () => {
 
           {/* Email */}
           <div className="form-group">
-            <label>{t("register.email_label") || "Email"}</label>
+            <label htmlFor="register-email">{t("register.email_label") || "Email"}</label>
             <input
+              id="register-email"
               type="email"
               name="email"
               placeholder={
@@ -103,8 +122,9 @@ const Register = () => {
 
           {/* Password */}
           <div className="form-group">
-            <label>{t("register.password_label") || "Contraseña"}</label>
+            <label htmlFor="register-password">{t("register.password_label") || "Contraseña"}</label>
             <input
+              id="register-password"
               type="password"
               name="password"
               placeholder={
@@ -124,11 +144,12 @@ const Register = () => {
 
             {/* Repeat Password */}
           <div className="form-group">
-            <label>
+            <label htmlFor="register-repeat-password">
               {t("register.repeat_password_label") ||
                 "Repetir contraseña"}
             </label>
             <input
+              id="register-repeat-password"
               type="password"
               name="repeatPassword"
               placeholder={
@@ -148,11 +169,12 @@ const Register = () => {
 
           {/* Role */}
           <div className="form-group">
-            <label>
+            <label htmlFor="register-role">
               {t("register.role_label") ||
                 "¿Cómo querés usar la plataforma?"}
             </label>
             <select
+              id="register-role"
               name="role"
               value={formik.values.role}
               onChange={formik.handleChange}
@@ -173,7 +195,7 @@ const Register = () => {
           </div>
 
           {/* Error devuelto por backend */}
-          {error && <p className="error">{error}</p>}
+          {error && <p className="error" role="alert">{error}</p>}
 
           <button
             type="submit"
@@ -195,8 +217,9 @@ const Register = () => {
               {t("register.login_here") || "Iniciá sesión"}
             </Link>
           </p>
-        </form>
-      </div>
+          </form>
+        </div>
+      </main>
     </div>
   );
 };

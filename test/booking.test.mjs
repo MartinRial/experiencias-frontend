@@ -77,6 +77,79 @@ async function setup(t, role = "user") {
     return { api, token, user, store, show, vite };
 }
 
+test("Home muestra primero las experiencias con imágenes y conserva el orden de cada grupo", async t => {
+    const { api, show } = await setup(t);
+    const experiences = [
+        { ...partial, _id: "a".repeat(24), title: "Sin foto A", images: [] },
+        { ...partial, _id: "b".repeat(24), title: "Con foto A", images: ["https://example.invalid/a.webp"] },
+        { ...partial, _id: "c".repeat(24), title: "Sin foto B", images: [] },
+        { ...partial, _id: "d".repeat(24), title: "Con foto B", images: ["https://example.invalid/b.webp"] },
+    ];
+    t.mock.method(api, "get", async url => {
+        assert.equal(url, "/experiences");
+        return { data: { experiences } };
+    });
+
+    const home = await show("Home");
+    await waitFor(() => assert.deepEqual(
+        Array.from(home.container.querySelectorAll(".exp-title"), title => title.textContent),
+        ["Con foto A", "Con foto B", "Sin foto A", "Sin foto B"]
+    ));
+});
+
+test("al publicar, solo envía la imagen después de subirla y la conserva en la experiencia", async t => {
+    const { api, store, show } = await setup(t, "creator");
+    const category = { _id: "f".repeat(24), name: "Aventura" };
+    const image = {
+        secure_url: "https://res.cloudinary.com/test/image/upload/experiencias_uy/test.webp",
+        public_id: "experiencias_uy/test",
+    };
+    const posts = [];
+    t.mock.method(api, "get", async url => {
+        assert.equal(url, "/categories");
+        return { data: { data: [category] } };
+    });
+    t.mock.method(api, "post", async (url, body) => {
+        posts.push({ url, body });
+        if (url === "/images") return { data: image };
+        if (url === "/experiences") {
+            return { data: { success: true, data: { _id: "a".repeat(24), ...body, category } } };
+        }
+        throw new Error(`Solicitud inesperada: ${url}`);
+    });
+
+    const form = await show("AddExperience");
+    await waitFor(() => assert.equal(form.getByLabelText(/Categoría/).options.length, 2));
+    fireEvent.change(form.getByLabelText(/Título/), { target: { value: "Paseo con foto" } });
+    fireEvent.change(form.getByLabelText(/Descripción/), { target: { value: "Una salida de prueba con imagen." } });
+    fireEvent.change(form.getByLabelText(/Departamento/), {
+        target: { value: form.getByLabelText(/Departamento/).options[1].value },
+    });
+    fireEvent.change(form.getByLabelText(/Precio/), { target: { value: "25" } });
+    fireEvent.change(form.getByLabelText(/Fecha y hora/), { target: { value: "2099-01-10T12:00" } });
+    fireEvent.change(form.getByLabelText(/Capacidad/), { target: { value: "4" } });
+    fireEvent.change(form.getByLabelText(/Categoría/), { target: { value: category._id } });
+    fireEvent.change(form.getByLabelText("Seleccionar imagen"), {
+        target: { files: [new window.File(["foto"], "paseo.jpg", { type: "image/jpeg" })] },
+    });
+    await waitFor(() => assert.ok(form.container.querySelector(".upload-preview img")));
+
+    const publish = form.getByRole("button", { name: "Publicar experiencia" });
+    assert.equal(publish.disabled, true);
+    assert.equal(posts.some(request => request.url === "/experiences"), false);
+
+    await act(async () => fireEvent.click(form.getByRole("button", { name: "Subir Imagen" })));
+    await waitFor(() => assert.ok(form.container.querySelector(".images-preview img")));
+    assert.equal(publish.disabled, false);
+    await act(async () => fireEvent.click(publish));
+
+    const upload = posts.find(request => request.url === "/images");
+    const create = posts.find(request => request.url === "/experiences");
+    assert.match(upload.body.file, /^data:image\/jpeg;base64,/);
+    assert.deepEqual(create.body.images, [image.secure_url]);
+    assert.deepEqual(store.getState().experienciasSlice.ownList[0].images, [image.secure_url]);
+});
+
 test("Reservar Ahora envía una persona, actualiza el último cupo y cancelar lo libera", async (t) => {
     const { api, token, store, show } = await setup(t);
     const booking = { _id: "b".repeat(24), experience: partial, numberOfParticipants: 1, totalPrice: 20 };

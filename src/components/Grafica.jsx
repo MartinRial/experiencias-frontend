@@ -28,18 +28,18 @@ const Grafica = ({ etiquetas, datos, label = "Cantidad" }) => {
         label,
         data: datos,
         backgroundColor: [
-          "rgba(102, 126, 234, 0.8)",
-          "rgba(118, 75, 162, 0.8)",
-          "rgba(237, 100, 166, 0.8)",
-          "rgba(255, 154, 158, 0.8)",
-          "rgba(250, 208, 196, 0.8)",
+          "rgba(18, 59, 50, 0.88)",
+          "rgba(39, 134, 111, 0.84)",
+          "rgba(91, 157, 132, 0.8)",
+          "rgba(145, 190, 170, 0.8)",
+          "rgba(188, 216, 203, 0.9)",
         ],
         borderColor: [
-          "rgba(102, 126, 234, 1)",
-          "rgba(118, 75, 162, 1)",
-          "rgba(237, 100, 166, 1)",
-          "rgba(255, 154, 158, 1)",
-          "rgba(250, 208, 196, 1)",
+          "rgba(18, 59, 50, 1)",
+          "rgba(39, 134, 111, 1)",
+          "rgba(91, 157, 132, 1)",
+          "rgba(145, 190, 170, 1)",
+          "rgba(188, 216, 203, 1)",
         ],
         borderWidth: 2,
         borderRadius: 8,
@@ -51,19 +51,27 @@ const Grafica = ({ etiquetas, datos, label = "Cantidad" }) => {
     responsive: true,
     maintainAspectRatio: true,
     plugins: {
+      title: {
+        display: false,
+        font: {
+          family: "Inter, sans-serif",
+        },
+      },
       legend: {
         display: false,
       },
       tooltip: {
-        backgroundColor: "rgba(0, 0, 0, 0.8)",
+        backgroundColor: "#123b32",
         padding: 12,
         borderRadius: 8,
-        titleFont: {
-          size: 14,
-          weight: "bold",
-        },
         bodyFont: {
+          family: "Inter, sans-serif",
           size: 13,
+        },
+        titleFont: {
+          family: "Inter, sans-serif",
+          size: 12,
+          weight: "600",
         },
       },
     },
@@ -72,13 +80,33 @@ const Grafica = ({ etiquetas, datos, label = "Cantidad" }) => {
         beginAtZero: true,
         ticks: {
           precision: 0,
+          color: "#687773",
+          font: {
+            family: "Inter, sans-serif",
+            size: 10,
+          },
         },
         grid: {
-          color: "rgba(0, 0, 0, 0.05)",
+          color: "rgba(18, 59, 50, 0.08)",
+        },
+        border: {
+          display: false,
         },
       },
       x: {
         grid: {
+          display: false,
+        },
+        ticks: {
+          color: "#687773",
+          maxRotation: 35,
+          minRotation: 0,
+          font: {
+            family: "Inter, sans-serif",
+            size: 10,
+          },
+        },
+        border: {
           display: false,
         },
       },

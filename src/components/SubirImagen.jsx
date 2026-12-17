@@ -1,8 +1,10 @@
 import React, { useId, useState } from "react";
 import { toast } from "react-toastify";
 import { uploadImage } from "../services/imageService.mjs";
+import Icon from "./Icon";
+import "../styles/AddExperience.css";
 
-const SubirImagen = ({ onUpload, busy, setBusy, full }) => {
+const SubirImagen = ({ onUpload, onPendingChange, busy, setBusy, full }) => {
   const [preview, setPreview] = useState(null);
   const botonId = useId();
 
@@ -11,15 +13,29 @@ const SubirImagen = ({ onUpload, busy, setBusy, full }) => {
     event.target.value = "";
     if (!file) return;
     setPreview(null);
+    onPendingChange(false);
     if (!["image/jpeg", "image/png", "image/webp", "image/gif"].includes(file.type) ||
         file.size > 8 * 1024 * 1024) {
       toast.warning("Selecciona una imagen JPEG, PNG, WebP o GIF de hasta 8 MiB");
       return;
     }
     setBusy(true);
+    onPendingChange(true);
     const reader = new FileReader();
-    reader.onload = () => setPreview(reader.result);
-    reader.onerror = () => toast.error("No se pudo leer la imagen");
+    reader.onload = () => {
+      if (typeof reader.result !== "string") {
+        setPreview(null);
+        onPendingChange(false);
+        toast.error("No se pudo leer la imagen");
+        return;
+      }
+      setPreview(reader.result);
+    };
+    reader.onerror = () => {
+      setPreview(null);
+      onPendingChange(false);
+      toast.error("No se pudo leer la imagen");
+    };
     reader.onloadend = () => setBusy(false);
     reader.readAsDataURL(file);
   };
@@ -31,6 +47,7 @@ const SubirImagen = ({ onUpload, busy, setBusy, full }) => {
       const image = await uploadImage(preview);
       onUpload(image);
       setPreview(null);
+      onPendingChange(false);
       toast.success("Imagen subida con éxito");
     } catch (error) {
       toast.error(error.response?.data?.message || "No se pudo subir la imagen");
@@ -40,23 +57,35 @@ const SubirImagen = ({ onUpload, busy, setBusy, full }) => {
   };
 
   return (
-    <div style={{ maxWidth: 400, margin: "2rem auto", textAlign: "center" }}>
-      <h2>Subir Imagen a Cloudinary</h2>
-      <input type="file" id={botonId} accept="image/jpeg,image/png,image/webp,image/gif"
-        hidden onChange={handleFileChange} disabled={busy || full} />
-      <label htmlFor={botonId} style={{
-        backgroundColor: "#007bff", color: "#fff", padding: "10px 20px",
-        borderRadius: "8px", cursor: "pointer", textAlign: "center", width: "fit-content",
-      }}>
-        📤 Subir archivo
+    <div className="image-uploader" aria-busy={busy}>
+      <input
+        type="file"
+        id={botonId}
+        accept="image/jpeg,image/png,image/webp,image/gif"
+        className="image-file-input"
+        onChange={handleFileChange}
+        disabled={busy || full}
+        aria-label="Seleccionar imagen"
+      />
+      <label
+        htmlFor={botonId}
+        className={`btn-upload-select${busy || full ? " is-disabled" : ""}`}
+        aria-disabled={busy || full}
+      >
+        <Icon name="camera" size={16} />
+        {full ? "Límite de fotos alcanzado" : "Seleccionar imagen"}
       </label>
       {preview && (
-        <div style={{ marginTop: 20 }}>
-          <img src={preview} alt="Vista previa" style={{ width: "100%", borderRadius: 10 }} />
-        </div>
+        <>
+          <div className="upload-preview">
+            <img src={preview} alt="Preview" />
+          </div>
+          <p role="status">Subí esta imagen para incluirla en la experiencia.</p>
+        </>
       )}
-      <div style={{ marginTop: 20 }}>
-        <button type="button" onClick={handleUpload} disabled={busy || full || !preview}>
+      <div className="upload-actions">
+        <button type="button" className="btn-upload" onClick={handleUpload} disabled={busy || full || !preview}>
+          {busy && <span className="upload-spinner" aria-hidden="true" />}
           {full ? "Máximo 5 imágenes" : "Subir Imagen"}
         </button>
       </div>

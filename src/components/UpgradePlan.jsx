@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { upgradePlanThunk } from "../redux/features/user/userThunk";
 import { toast } from "react-toastify";
+import Icon from "./Icon";
 import "../styles/UpgradePlan.css";
 
 const UpgradePlan = () => {
@@ -21,9 +22,9 @@ const UpgradePlan = () => {
     setLoading(true);
     try {
       await dispatch(upgradePlanThunk()).unwrap();
-      toast.success("🎉 ¡Plan actualizado a Premium exitosamente!");
+      toast.success("¡Plan actualizado a Premium exitosamente!");
     } catch (error) {
-      toast.error(`❌ Error al cambiar de plan: ${error}`);
+      toast.error(`Error al cambiar de plan: ${error}`);
     } finally {
       setLoading(false);
     }
@@ -34,7 +35,7 @@ const UpgradePlan = () => {
       {/* HEADER */}
       <div className="plan-header">
         <h3 className="plan-title">
-          {isPremium ? "⭐ Plan Premium" : "💼 Cambio de Plan"}
+          {isPremium ? "Plan Premium" : "Tu plan actual"}
         </h3>
         <span className={`plan-badge ${isPremium ? "premium" : "free"}`}>
           {isPremium ? "PREMIUM" : "PLUS"}
@@ -44,14 +45,14 @@ const UpgradePlan = () => {
       {/* CONTENIDO */}
       {isPremium ? (
         <div className="premium-message">
-          <div className="premium-icon">🎉</div>
+          <div className="premium-icon"><Icon name="compass" size={28} /></div>
           <p className="premium-text">
             ¡Disfrutás de tu plan <strong>Premium</strong> sin límites!
           </p>
           <div className="premium-features">
-            <div className="feature">✅ Experiencias ilimitadas</div>
-            <div className="feature">✅ Soporte prioritario</div>
-            <div className="feature">✅ Estadísticas avanzadas</div>
+            <div className="feature"><Icon name="compass" size={17} />Experiencias ilimitadas</div>
+            <div className="feature"><Icon name="users" size={17} />Soporte prioritario</div>
+            <div className="feature"><Icon name="calendar" size={17} />Estadísticas avanzadas</div>
           </div>
         </div>
       ) : (
@@ -64,18 +65,22 @@ const UpgradePlan = () => {
                 {currentCount} / {currentLimit}
               </span>
             </div>
-            <div className="progress-bar-container">
+            <div
+              className="progress-bar-container"
+              role="progressbar"
+              aria-label="Experiencias usadas"
+              aria-valuenow={Math.min(currentCount, currentLimit)}
+              aria-valuemin={0}
+              aria-valuemax={currentLimit}
+            >
               <div 
-                className="progress-bar-fill" 
-                style={{ 
-                  width: `${percentage}%`,
-                  backgroundColor: percentage >= 80 ? '#f56565' : '#667eea'
-                }}
+                className={`progress-bar-fill${percentage >= 80 ? " is-warning" : ""}`}
+                style={{ width: `${percentage}%` }}
               />
             </div>
             {percentage >= 80 && (
               <p className="progress-warning">
-                ⚠️ Estás cerca del límite. ¡Actualiza a Premium!
+                Estás cerca del límite. Actualizá a Premium para publicar sin límite.
               </p>
             )}
           </div>
@@ -83,7 +88,7 @@ const UpgradePlan = () => {
           {/* COMPARACIÓN DE PLANES */}
           <div className="plans-comparison">
             <div className="comparison-row">
-              <span className="comparison-label">📝 Experiencias</span>
+              <span className="comparison-label"><Icon name="compass" size={16} />Experiencias</span>
               <div className="comparison-values">
                 <span className="current-value">{currentLimit}</span>
                 <span className="arrow">→</span>
@@ -91,7 +96,7 @@ const UpgradePlan = () => {
               </div>
             </div>
             <div className="comparison-row">
-              <span className="comparison-label">📊 Estadísticas</span>
+              <span className="comparison-label"><Icon name="calendar" size={16} />Estadísticas</span>
               <div className="comparison-values">
                 <span className="current-value">Básicas</span>
                 <span className="arrow">→</span>
@@ -99,7 +104,7 @@ const UpgradePlan = () => {
               </div>
             </div>
             <div className="comparison-row">
-              <span className="comparison-label">🎯 Soporte</span>
+              <span className="comparison-label"><Icon name="users" size={16} />Soporte</span>
               <div className="comparison-values">
                 <span className="current-value">Estándar</span>
                 <span className="arrow">→</span>
@@ -121,13 +126,13 @@ const UpgradePlan = () => {
               </>
             ) : (
               <>
-                ⭐ Cambiar a Premium
+                Cambiar a Premium
               </>
             )}
           </button>
 
           <p className="upgrade-note">
-            💡 El cambio es instantáneo y sin cargo adicional
+            El cambio se aplica al instante.
           </p>
         </>
       )}

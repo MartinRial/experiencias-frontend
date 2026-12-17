@@ -6,6 +6,7 @@ import ExperienceList from "./ExperienceList";
 import Grafica from "./Grafica";
 import UpgradePlan from "./UpgradePlan";
 import Mapa from "./Mapa";
+import Icon from "./Icon";
 import { getExperienciasByUserThunk } from "../redux/features/experiences/experienceThunk";
 import { logout } from "../redux/features/user/userSlice";
 import { toast } from "react-toastify";
@@ -68,7 +69,7 @@ const Dashboard = () => {
 
   const handleLogout = () => {
     dispatch(logout());
-    toast.info("👋 Sesión cerrada correctamente");
+    toast.info("Sesión cerrada correctamente");
     navigate("/login");
   };
 
@@ -80,8 +81,8 @@ const Dashboard = () => {
   if (user?.role !== "creator") {
     return (
       <div className="dashboard-container">
-        <div className="alert-warning">
-          ⚠️ Solo los creadores pueden acceder al dashboard
+        <div className="alert-warning" role="alert">
+          Solo los creadores pueden acceder al dashboard
         </div>
       </div>
     );
@@ -89,73 +90,75 @@ const Dashboard = () => {
 
   return (
     <div className="dashboard-container">
-      {/* HEADER */}
-      <div className="dashboard-header">
-        <div className="header-content">
+      <header className="dashboard-header">
+        <div className="dashboard-header-content">
           <div className="header-text">
-            <h1>📊 Dashboard de Experiencias</h1>
-            <p>Gestiona tus experiencias desde un solo lugar</p>
+            <p className="dashboard-eyebrow">PANEL DEL CREADOR</p>
+            <h1>Tu espacio de experiencias</h1>
+            <p>Gestioná tus publicaciones y seguí su desempeño.</p>
           </div>
           
-          <div className="header-actions">
-            <div className="user-info">
-              <span className="user-icon">👤</span>
-              <div className="user-details">
-                <p className="user-name">{user?.name || user?.email}</p>
-                <p className="user-role">
-                  {user?.plan === "premium" ? "⭐ Premium" : "Plus"}
+          <div className="dashboard-header-actions">
+            <div className="dashboard-user-info">
+              <span className="dashboard-user-icon"><Icon name="user" size={20} /></span>
+              <div className="dashboard-user-details">
+                <p className="dashboard-user-name">{user?.name || user?.email}</p>
+                <p className="dashboard-user-role">
+                  {user?.plan === "premium" ? "Premium" : "Plus"}
                 </p>
               </div>
             </div>
-            <button className="btn-logout" onClick={handleLogout}>
-              🚪 Cerrar Sesión
+            <button type="button" className="dashboard-btn-logout" onClick={handleLogout}>
+              <Icon name="logout" size={16} />
+              Cerrar sesión
             </button>
           </div>
         </div>
-      </div>
+      </header>
 
-      {/* ESTADÍSTICAS */}
-      <div className="dashboard-stats">
-        <div className="stat-card">
-          <div className="stat-icon">📝</div>
+      <section className="dashboard-stats" aria-label="Resumen del negocio">
+        <div className="dashboard-stat-card">
+          <div className="dashboard-stat-icon"><Icon name="compass" size={22} /></div>
           <div className="stat-content">
             <h3>{showStats ? totalExperiencias : "—"}</h3>
-            <p>Total Experiencias{showStats && ` · ${disponibles} disponibles`}</p>
+            <p>Experiencias{showStats && ` · ${disponibles} disponibles`}</p>
           </div>
         </div>
         
-        <div className="stat-card">
-          <div className="stat-icon">📅</div>
+        <div className="dashboard-stat-card">
+          <div className="dashboard-stat-icon"><Icon name="calendar" size={22} /></div>
           <div className="stat-content">
             <h3>{showStats ? experienciasEstaSemana : "—"}</h3>
-            <p>Esta Semana</p>
+            <p>Nuevas esta semana</p>
           </div>
         </div>
         
-        <div className="stat-card">
-          <div className="stat-icon">💰</div>
+        <div className="dashboard-stat-card dashboard-revenue-card">
+          <div className="dashboard-stat-icon"><Icon name="tag" size={22} /></div>
           <div className="stat-content">
             <h3>{showStats ? `USD ${ingresoTotal.toLocaleString("es-UY", { maximumFractionDigits: 2 })}` : "—"}</h3>
-            <p>Ingresos potenciales por cupos libres</p>
+            <p>Ingresos potenciales · cupos libres</p>
           </div>
         </div>
         
-        <div className="stat-card">
-          <div className="stat-icon">📍</div>
+        <div className="dashboard-stat-card">
+          <div className="dashboard-stat-icon"><Icon name="location" size={22} /></div>
           <div className="stat-content">
             <h3>{showStats ? markersData.length : "—"}</h3>
-            <p>Con Ubicación</p>
+            <p>Con ubicación</p>
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* 🗺️ MAPA DE URUGUAY */}
       {showStats && markersData.length > 0 && (
         <div className="dashboard-section">
           <div className="section-header">
-            <h2>🗺️ Mapa de Experiencias</h2>
+            <div>
+              <h2>Mapa de experiencias</h2>
+              <p className="section-subtitle">Ubicaciones en Uruguay</p>
+            </div>
             <p className="section-subtitle">
-              Ubicación geográfica de tus {markersData.length} experiencias
+              {markersData.length} {markersData.length === 1 ? "experiencia" : "experiencias"}
             </p>
           </div>
           
@@ -165,17 +168,18 @@ const Dashboard = () => {
         </div>
       )}
 
-      {/* GRÁFICAS */}
       {showStats && totalExperiencias > 0 && (
         <div className="dashboard-section">
           <div className="section-header">
-            <h2>📈 Estadísticas Visuales</h2>
-            <p className="section-subtitle">Análisis de tus experiencias</p>
+            <div>
+              <h2>Rendimiento</h2>
+              <p className="section-subtitle">Una vista general de tu actividad</p>
+            </div>
           </div>
           
           <div className="charts-grid">
             <div className="chart-container">
-              <h3 className="chart-title">🍽️ Distribución por Categoría</h3>
+              <h3 className="chart-title">Experiencias por categoría</h3>
               <Grafica 
                 etiquetas={[...byCategory.keys()]}
                 datos={[...byCategory.values()]}
@@ -183,7 +187,7 @@ const Dashboard = () => {
             </div>
             
             <div className="chart-container">
-              <h3 className="chart-title">💰 Ingresos potenciales por mes</h3>
+              <h3 className="chart-title">Ingresos potenciales por mes</h3>
               <Grafica
                 label="USD"
                 etiquetas={labelsMeses}
@@ -194,11 +198,13 @@ const Dashboard = () => {
         </div>
       )}
 
-      {/* LAYOUT DE 2 COLUMNAS */}
       <div className="dashboard-two-columns">
-        <div className="dashboard-section">
+        <div className="dashboard-section" id="nueva-experiencia">
           <div className="section-header">
-            <h2>➕ Agregar Nueva Experiencia</h2>
+            <div>
+              <h2>Nueva experiencia</h2>
+              <p className="section-subtitle">Publicá una propuesta para viajeros</p>
+            </div>
             <p className="section-subtitle">
               {user?.plan === "premium" ? "Premium · Experiencias ilimitadas" : "Plus · Hasta 10 experiencias"}
             </p>
@@ -212,31 +218,36 @@ const Dashboard = () => {
         </div>
       </div>
 
-      {/* LISTADO CON FILTROS */}
-      <div className="dashboard-section">
+      <div className="dashboard-section" id="mis-experiencias">
         <div className="section-header">
-          <h2>📋 Mis Experiencias</h2>
+          <div>
+            <h2>Mis experiencias</h2>
+            <p className="section-subtitle">Administrá tus publicaciones y disponibilidad</p>
+          </div>
           
           <div className="filter-controls">
-            <label>🔍 Filtrar por:</label>
+            <span className="filter-label">Filtrar por fecha de creación</span>
             <div className="filter-buttons">
               <button
+                type="button"
                 className={`filter-btn ${filtroFecha === "week" ? "active" : ""}`}
                 onClick={() => setFiltroFecha("week")}
               >
-                📅 Última Semana
+                Última semana
               </button>
               <button
+                type="button"
                 className={`filter-btn ${filtroFecha === "month" ? "active" : ""}`}
                 onClick={() => setFiltroFecha("month")}
               >
-                📆 Último Mes
+                Último mes
               </button>
               <button
+                type="button"
                 className={`filter-btn ${filtroFecha === "all" ? "active" : ""}`}
                 onClick={() => setFiltroFecha("all")}
               >
-                📊 Todo el Histórico
+                Todo
               </button>
             </div>
             
@@ -247,9 +258,9 @@ const Dashboard = () => {
         </div>
 
         {loading ? (
-          <p>Cargando experiencias...</p>
+          <p className="section-loading" role="status">Cargando experiencias...</p>
         ) : error ? (
-          <p className="alert-error">{error}</p>
+          <p className="alert-error" role="alert">{error}</p>
         ) : experienciasFiltradas.length > 0 ? (
           <ExperienceList 
             showAll={false} 
@@ -257,8 +268,8 @@ const Dashboard = () => {
             experiences={experienciasFiltradas}
           />
         ) : (
-          <div className="empty-state">
-            <div className="empty-icon">📭</div>
+          <div className="dashboard-empty-state">
+            <div className="empty-icon"><Icon name="compass" size={30} /></div>
             <h3>No hay experiencias para mostrar</h3>
             <p>
               {filtroFecha === "all" 
@@ -268,10 +279,11 @@ const Dashboard = () => {
             </p>
             {filtroFecha !== "all" && (
               <button 
+                type="button"
                 className="btn-reset-filter"
                 onClick={() => setFiltroFecha("all")}
               >
-                📊 Ver todas mis experiencias
+                Ver todas mis experiencias
               </button>
             )}
           </div>
