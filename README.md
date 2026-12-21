@@ -1,161 +1,288 @@
-# Experiencias UY – Frontend
+# Experiencias UY | Frontend
 
-Frontend de una **aplicación web full stack** para la gestión y reserva de experiencias turísticas y culturales en Uruguay, desarrollada con **React**.
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)
+![JavaScript](https://img.shields.io/badge/JavaScript-ES6+-F7DF1E?logo=javascript&logoColor=black)
+![Redux](https://img.shields.io/badge/Redux-Toolkit-764ABC?logo=redux)
+![Vite](https://img.shields.io/badge/Vite-7-646CFF?logo=vite&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
+![Azure](https://img.shields.io/badge/Azure-Container_Apps-0078D4)
 
-La aplicación permite conectar **creadores de experiencias** con **usuarios finales**, ofreciendo flujos diferenciados según el rol, paneles de control específicos y visualización de información en tiempo real.
+Aplicación web para descubrir, publicar y reservar experiencias 
+turísticas, gastronómicas, culturales y de aventura en Uruguay.
 
-> Proyecto académico desarrollado en el marco del curso **Desarrollo Full Stack** (2025).  
-> Este repositorio corresponde a la **versión frontend del sistema**, utilizada con fines de presentación profesional y portfolio.
+Desarrollada inicialmente como proyecto académico de la asignatura 
+Desarrollo Full Stack en Universidad ORT Uruguay y ampliada posteriormente 
+con mejoras de seguridad, gestión de reservas, pruebas automatizadas 
+y despliegue en Microsoft Azure.
 
----
+## Demo en vivo
 
-##  Descripción
-
-**Experiencias UY** es una plataforma web que permite:
-
-- A **usuarios** explorar experiencias disponibles, realizar reservas y consultar su historial.
-- A **creadores** publicar, administrar y analizar el desempeño de sus experiencias mediante un dashboard dedicado.
-
-El frontend consume una **API REST desarrollada en Node.js**, manteniendo una separación clara de responsabilidades entre interfaz, estado global y lógica de comunicación con el backend.
-
----
-
-## Backend
-
-La aplicación usa una única URL base por compilación, definida mediante `VITE_API_URL`.
-
-Repositorio del backend:
-> https://github.com/MartinRial/experiencias-uy
-
----
-
-##  Funcionalidades
-
-###  Autenticación y Autorización
-- Registro e inicio de sesión con roles diferenciados (`user` / `creator`)
-- Rutas protegidas con redirección automática según rol
-- Manejo de sesión desde estado global
-- Validación de formularios con **Formik + Yup**
-- Internacionalización de mensajes con **i18next** (ES)
-
----
-
-###  Funcionalidades para Usuarios
-- Exploración del catálogo de experiencias disponibles
-- Reserva de una plaza por operación y cancelación desde Mis reservas
-- Visualización de reservas confirmadas
-- Estadísticas rápidas:
-  - total de experiencias disponibles
-  - experiencias con cupos activos
-
----
-
-###  Funcionalidades para Creadores (Dashboard)
-- Publicación de nuevas experiencias (imágenes, precio, categoría, ubicación)
-- Edición y eliminación de experiencias propias
-- **Mapa interactivo** con geolocalización de experiencias (Leaflet)
-- **Gráficos estadísticos**:
-  - distribución de experiencias por categoría
-  - ingresos estimados por período
-- Filtrado de experiencias por rango de fechas
-- Panel de **upgrade de plan** para desbloqueo de funcionalidades premium
-- Reporte de uso del plan activo
-
----
-
-###  Mapa de Experiencias
-- Visualización geográfica de experiencias en un mapa de Uruguay
-- Marcadores con información contextual (categoría, precio)
-
----
-
-##  Arquitectura y Stack Tecnológico
-| Categoría | Tecnología |
+| Recurso | Enlace |
 |---|---|
-| Framework UI | React 19 + Vite 7 |
-| Estilos | CSS Modules · Bootstrap 5 · Tailwind CSS · MUI |
-| Estado global | Redux Toolkit 2 + React-Redux 9 |
-| Routing | React Router DOM 7 |
-| Formularios | Formik 2 + Yup |
-| Cliente HTTP | Axios |
-| Mapas | React Leaflet 5 |
-| Gráficos | Chart.js 4 · react-chartjs-2 · Recharts 3 |
-| Internacionalización | i18next · react-i18next |
-| Notificaciones | React Toastify |
-| Testing | node:test · Testing Library · JSDOM |
-| Linting | ESLint 9 |
-| Deploy | Azure Static Web Apps |
----
+| Aplicación web | [Explorar Experiencias UY](https://experiencias-web.calmglacier-a63c956c.chilecentral.azurecontainerapps.io/) |
+| API REST | [Consultar estado de la API](https://experiencias-api.calmglacier-a63c956c.chilecentral.azurecontainerapps.io/health) |
+| Código del backend | [GitHub – Backend](https://github.com/MartinRial/experiencias-uy) |
 
-##  Estructura del Proyecto
-```text
-src/
-├── assets/ # Recursos estáticos
-├── components/ # Componentes de la UI
-├── config/
-│ └── api.js # Configuración de la URL base de la API
-├── constants/ # Constantes globales
-├── redux/
-│ ├── store.js # Configuración del store
-│ └── features/ # Slices y thunks por dominio
-│ ├── user/
-│ ├── experiences/
-│ ├── bookings/
-│ └── categories/
-├── routes/ # Definición de rutas y protección por rol
-├── schemas/ # Validaciones (Yup)
-├── services/ # Comunicación con la API
-├── styles/ # Estilos por componente
-├── utils/ # Utilidades y datos auxiliares
-└── i18n.js # Configuración de internacionalización
+> La aplicación utiliza escalado automático en Azure Container Apps. 
+> El primer acceso después de un período de inactividad puede demorar 
+> algunos segundos.
+
+## Funcionalidades
+
+### Usuarios
+
+- Registro e inicio de sesión.
+- Exploración del catálogo de experiencias.
+- Consulta de precios, fechas y disponibilidad.
+- Reserva de una plaza por operación.
+- Consulta y cancelación de reservas personales.
+- Identificación de experiencias agotadas y vencidas.
+
+### Creadores
+
+- Publicación, edición y eliminación de experiencias propias.
+- Gestión de imágenes mediante Cloudinary.
+- Configuración de precios, categorías, fechas y capacidad.
+- Visualización geográfica mediante mapas interactivos.
+- Dashboard con estadísticas e ingresos potenciales.
+- Filtrado de experiencias por fecha.
+- Gestión de planes Plus y Premium.
+
+## Arquitectura
+
+El frontend está desarrollado como una Single Page Application (SPA)
+que consume una API REST independiente.
+
+La aplicación separa la interfaz de usuario, el estado global, las 
+validaciones y la comunicación HTTP.
+
+```mermaid
+flowchart TD
+    A[Usuario] --> B[React SPA]
+    B --> C[Redux Toolkit]
+    C --> D[Servicios HTTP - Axios]
+    D --> E[API REST - Node.js y Express]
+    E --> F[(MongoDB Atlas)]
+    E --> G[Cloudinary]
 ```
 
----
+## Tecnologías
 
-##  Rutas de la Aplicación
+| Categoría | Tecnologías |
+|---|---|
+| Lenguaje | JavaScript |
+| Interfaz | React 19, Vite 7 |
+| Estado global | Redux Toolkit, React Redux |
+| Navegación | React Router DOM 7 |
+| Comunicación HTTP | Axios |
+| Formularios | Formik, Yup |
+| Estilos | CSS, Bootstrap, Material UI |
+| Mapas | Leaflet, React Leaflet |
+| Gráficos | Chart.js, React Chart.js 2 |
+| Internacionalización | i18next |
+| Notificaciones | React Toastify |
+| Pruebas | Node.js Test Runner, Testing Library, JSDOM |
+| Calidad de código | ESLint |
+| Integración continua | GitHub Actions |
+| Contenedores | Docker |
+| Infraestructura | Microsoft Azure Container Apps |
+
+## Decisiones técnicas
+
+### Gestión de estado
+
+Redux Toolkit centraliza el estado de autenticación, experiencias,
+categorías y reservas.
+
+El catálogo general y las experiencias propias del creador se 
+mantienen separados para evitar inconsistencias entre las vistas.
+
+### Disponibilidad y reservas concurrentes
+
+La disponibilidad se calcula en el backend a partir de las reservas
+confirmadas.
+
+Cuando dos usuarios intentan reservar el último cupo, el backend 
+coordina las operaciones mediante transacciones de MongoDB.
+
+El frontend gestiona los conflictos de disponibilidad y actualiza
+la experiencia afectada sin necesidad de recargar todo el catálogo.
+
+### Seguridad y sesiones
+
+- Autenticación mediante JSON Web Tokens (JWT).
+- Protección de rutas según el rol del usuario.
+- Gestión de sesiones vencidas y respuestas HTTP 401.
+- Limpieza del estado global al cerrar sesión.
+- Validación de formularios mediante Yup.
+- Configuración centralizada de la API.
+- Autorización de operaciones validada por el backend.
+
+### Estadísticas
+
+El panel del creador calcula los ingresos potenciales a partir 
+del precio y los cupos disponibles de cada experiencia vigente.
+
+También permite consultar la distribución de experiencias por 
+categoría y realizar filtros temporales.
+
+## Estructura del proyecto
+
+```text
+src/
+├── assets/             # Recursos estáticos
+├── components/         # Componentes de interfaz
+├── config/             # Configuración de la API
+├── redux/
+│   ├── features/       # Slices y thunks por dominio
+│   ├── session.js      # Gestión de sesiones
+│   └── store.js        # Configuración del store
+├── routes/             # Enrutamiento y control de acceso
+├── schemas/            # Validaciones de formularios
+├── services/           # Comunicación con la API REST
+├── styles/             # Estilos de la aplicación
+├── utils/              # Funciones auxiliares
+└── main.jsx            # Punto de entrada
+```
+
+## Rutas principales
 
 | Ruta | Acceso | Rol |
 |---|---|---|
-| `/login` | Público | — |
-| `/register` | Público | — |
-| `/home` | Privado | user |
-| `/mis-reservas` | Privado | user |
-| `/dashboard` | Privado | creator |
-| `/` | Redirección automática | según rol |
+| `/login` | Público | Visitante |
+| `/register` | Público | Visitante |
+| `/home` | Privado | Usuario |
+| `/mis-reservas` | Privado | Usuario |
+| `/dashboard` | Privado | Creador |
+| `/` | Redirección automática | Según sesión y rol |
 
----
+## Instalación y ejecución local
 
-## Instalación y uso local
+### Requisitos
 
-Usá Node.js 24 LTS desde 24.2 y npm 11. Para desarrollo, creá `.env.local` a partir de [`.env.example`](.env.example) si todavía no existe. El valor local es `VITE_API_URL=http://localhost:3100/api/v1`. Con la API disponible, ejecutá lo siguiente desde la raíz del frontend.
+- Node.js 24 LTS, desde la versión 24.2.
+- npm 11.
+- Git.
+- Backend de Experiencias UY en ejecución.
 
-```sh
+### 1. Clonar el repositorio
+
+```bash
+git clone -b feature/production-ready https://github.com/MartinRial/experiencias-frontend.git
+cd experiencias-frontend
+```
+
+### 2. Instalar dependencias
+
+```bash
 npm ci
-npm test
+```
+
+### 3. Configurar las variables de entorno
+
+Crear un archivo `.env.local` en la raíz del proyecto tomando
+como referencia `.env.example`.
+
+```env
+VITE_API_URL=http://localhost:3100/api/v1
+```
+
+Ajustar el puerto según la configuración del backend local.
+
+### 4. Iniciar la aplicación
+
+```bash
 npm run dev
 ```
 
-Abrí `http://localhost:5173`. Las pruebas usan React, Redux y un DOM local con transporte HTTP simulado. No requieren credenciales ni un backend en ejecución.
+Abrir en el navegador:
 
-Plus admite diez experiencias y Premium permite experiencias ilimitadas. Las tarjetas muestran los cupos que devuelve el servidor. La estimación de ingresos potenciales multiplica el precio por las plazas todavía reservables. No incluye experiencias vencidas. Si otra sesión ocupa una plaza, los datos se actualizan al consultar de nuevo o al intentar reservar.
+http://localhost:5173
 
-## Azure Static Web Apps
+## Pruebas automatizadas
 
-1. Configurá en el entorno de compilación la variable pública `VITE_API_URL` con la dirección HTTPS del backend, incluida la ruta `/api/v1`. No uses claves, contraseñas ni tokens en las variables de Vite.
-2. Usá Node.js 24 LTS y los comandos `npm ci`, `npm test` y `npm run build`. Si el entorno ya proporciona `VITE_API_URL`, Vite prescinde de los archivos de entorno locales. Un cambio de API requiere volver a compilar.
-3. Para una compilación administrada usá la raíz del repositorio como `app_location` y `dist` como `output_location`. Para un paquete precompilado usá directamente el contenido de `dist`. No hace falta una API integrada en Static Web Apps.
-4. Confirmá que [`staticwebapp.config.json`](public/staticwebapp.config.json) esté junto a `index.html` en `dist`. El fallback de navegación conserva las rutas de React Router al recargar y excluye recursos estáticos.
-5. Agregá el origen HTTPS de Static Web Apps a `CORS_ORIGINS` en App Service. Verificá la recarga directa de `/login`, `/home`, `/dashboard` y `/mis-reservas` con los roles correspondientes.
+El proyecto incluye pruebas automatizadas con Node.js Test Runner,
+Testing Library y JSDOM.
 
-Para desarrollo con la API local usá `npm run dev`. La compilación de distribución rechaza localhost y dominios de Vercel. Podés inspeccionarla con `npm run preview` sin agregar orígenes locales a la configuración de la API pública. Consultá la [guía de configuración de Static Web Apps](https://learn.microsoft.com/azure/static-web-apps/configuration).
+Se verifican escenarios como:
 
-### Publicación con GitHub Actions
+- Creación y cancelación de reservas.
+- Actualización de disponibilidad.
+- Conflictos por el último cupo disponible.
+- Gestión de sesiones vencidas.
+- Actualización de planes y tokens.
+- Gestión de imágenes.
+- Separación de datos entre usuarios.
+- Validación de la configuración de producción.
 
-El [workflow del frontend](.github/workflows/azure-web.yml) verifica cada push a `feature/production-ready` en el repositorio público. Ejecuta instalación reproducible, auditoría, ESLint, pruebas y una compilación con un dominio reservado de prueba. Esa compilación se descarta. La publicación recompila con la URL de la API real.
+Ejecutar las pruebas:
 
-1. Comprobá la [cuota del nivel Free](https://learn.microsoft.com/azure/static-web-apps/quotas) y la política regional de la suscripción antes de crear el sitio en `rg-experiencias-uy`. Usá exclusivamente Static Web Apps Free con el dominio HTTPS incluido, rama de producción `feature/production-ready` y sin API integrada. Si no hay región compatible, mantené la publicación desactivada.
-2. Configurá una identidad federada de Azure con el sujeto `repo:MartinRial/experiencias-frontend:ref:refs/heads/feature/production-ready`. Limitá el acceso a leer ese sitio y obtener su token de despliegue. Definí los secretos de Actions `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` y `AZURE_SUBSCRIPTION_ID`. El flujo enmascara el token antes de pasarlo al paso de publicación.
-3. Definí las variables de Actions `AZURE_STATIC_WEB_APP_NAME` y `VITE_API_URL`. Esta última debe coincidir con el dominio HTTPS asignado a App Service seguido de `/api/v1`. Configurá el dominio del sitio en el CORS del backend y comprobá primero la API.
-4. Activá `AZURE_DEPLOY_ENABLED=true` en las variables del repositorio cuando esté listo el entorno. El siguiente push verificará el plan Free, `/health` y CORS. Enviará [`dist` precompilado](https://learn.microsoft.com/azure/static-web-apps/build-configuration) y comprobará las rutas de la SPA. Desactivá la variable para suspender los despliegues.
+```bash
+npm test
+```
 
-Los créditos de las fotografías se muestran junto al catálogo y las reservas. Los permisos de las cinco portadas se detallan en el [registro de imágenes de la demo](https://github.com/MartinRial/experiencias-uy/blob/feature/production-ready/scripts/DEMO.md).
+Las pruebas del frontend utilizan un entorno DOM simulado y
+comunicación HTTP simulada, sin requerir credenciales reales.
+
+## Compilación para producción
+
+Configurar `VITE_API_URL` con la dirección HTTPS de la API desplegada,
+incluyendo la ruta `/api/v1`.
+
+```bash
+npm run build
+```
+
+Los archivos de distribución se generan en el directorio `dist/`.
+
+La URL de la API se incorpora durante la compilación. Las credenciales
+y los secretos del backend deben mantenerse fuera del frontend.
+
+## Despliegue en Microsoft Azure
+
+La aplicación se encuentra desplegada mediante contenedores Docker
+en Azure Container Apps.
+
+| Componente | Infraestructura |
+|---|---|
+| Frontend | React, Nginx y Docker |
+| Backend | Node.js, Express y Docker |
+| Alojamiento | Azure Container Apps |
+| Registro de imágenes | Docker Hub |
+| Base de datos | MongoDB Atlas |
+| Almacenamiento de imágenes | Cloudinary |
+| Región de despliegue | Chile Central |
+
+La infraestructura utiliza el perfil Consumption, con escalado
+automático de cero a una réplica por aplicación para reducir el
+consumo durante períodos de inactividad.
+
+## Integración continua
+
+GitHub Actions ejecuta verificaciones automáticas sobre la rama
+`feature/production-ready` que incluyen:
+
+- Instalación reproducible de dependencias.
+- Auditoría de dependencias.
+- Análisis estático con ESLint.
+- Ejecución de pruebas automatizadas.
+- Verificación de la compilación de producción.
+
+El despliegue actual en Azure Container Apps se realiza mediante
+imágenes Docker y Azure CLI.
+
+## Créditos
+
+Las fotografías del catálogo de demostración cuentan con sus
+correspondientes atribuciones.
+
+[Consultar créditos y permisos de las imágenes](https://github.com/MartinRial/experiencias-uy/blob/feature/production-ready/scripts/DEMO.md)
+
+## Autor
+
+**Marcio Huertas**
+
+Estudiante de Analista en Tecnologías de la Información  
+Universidad ORT Uruguay
+
+[GitHub](https://github.com/MartinRial)
