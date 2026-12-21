@@ -1,24 +1,10 @@
-// src/services/bookingServices.js
-import axios from "axios";
-import { API_URL } from "../config/api";
+import { api, authHeaders } from "../config/api";
 
-// 🟢 Crear nueva reserva
-export const createBookingService = async (reserva) => {
-  const token = localStorage.getItem("token");
-  return axios.post(`${API_URL}/bookings`, reserva, {
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-    },
-  });
-};
+export const createBookingService = data =>
+  api.post("/bookings", data, { headers: authHeaders() });
 
-// 🟢 Obtener reservas del usuario logueado
-export const getMyBookingsService = async () => {
-  const token = localStorage.getItem("token");
-  return axios.get(`${API_URL}/bookings/my-bookings`, {
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-  });
-};
+export const getMyBookingsService = () =>
+  api.get("/bookings/my-bookings", { headers: authHeaders() });
+
+export const cancelBookingService = id =>
+  api.patch(`/bookings/${id}/cancel`, {}, { headers: authHeaders() });

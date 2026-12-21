@@ -1,132 +1,96 @@
-import React, { useId, useState, useImperativeHandle, forwardRef } from "react";
-import BotonSubir from "./BotonSubir";
-import { uploadImage, deleteImage } from "../services/imageService.mjs";
+import React, { useId, useState } from "react";
+import { toast } from "react-toastify";
+import { uploadImage } from "../services/imageService.mjs";
+import Icon from "./Icon";
+import "../styles/AddExperience.css";
 
-const SubirImagen = forwardRef(({ handleImgURL }, ref) => {
+const SubirImagen = ({ onUpload, onPendingChange, busy, setBusy, full }) => {
   const [preview, setPreview] = useState(null);
-  const [imageData, setImageData] = useState(null);
-  const [loading, setLoading] = useState(false);
   const botonId = useId();
 
-  // Exponer método al padre
-  useImperativeHandle(ref, () => ({
-    reset() {
-      setPreview(null);
-      setImageData(null);
-    },
-  }));
-
-  // Convertir archivo a Base64
-  const fileToBase64 = (file) => {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.readAsDataURL(file);
-      reader.onload = () => resolve(reader.result);
-      reader.onerror = (err) => reject(err);
-    });
-  };
-
-  const handleFileChange = async (e) => {
-    const file = e.target.files[0];
+  const handleFileChange = event => {
+    const file = event.target.files[0];
+    event.target.value = "";
     if (!file) return;
-    const base64 = await fileToBase64(file);
-    setPreview(base64);
+    setPreview(null);
+    onPendingChange(false);
+    if (!["image/jpeg", "image/png", "image/webp", "image/gif"].includes(file.type) ||
+        file.size > 8 * 1024 * 1024) {
+      toast.warning("Selecciona una imagen JPEG, PNG, WebP o GIF de hasta 8 MiB");
+      return;
+    }
+    setBusy(true);
+    onPendingChange(true);
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result !== "string") {
+        setPreview(null);
+        onPendingChange(false);
+        toast.error("No se pudo leer la imagen");
+        return;
+      }
+      setPreview(reader.result);
+    };
+    reader.onerror = () => {
+      setPreview(null);
+      onPendingChange(false);
+      toast.error("No se pudo leer la imagen");
+    };
+    reader.onloadend = () => setBusy(false);
+    reader.readAsDataURL(file);
   };
 
   const handleUpload = async () => {
-    if (!preview) return;
-    setLoading(true);
+    if (!preview || busy || full) return;
+    setBusy(true);
     try {
-      const result = await uploadImage(preview);
-      setImageData(result);
-      alert("Imagen subida con éxito");
-      handleImgURL(result.secure_url);
-    } catch (err) {
-      alert("Error al subir la imagen: " + err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleDelete = async () => {
-    if (!imageData?.public_id) return;
-    setLoading(true);
-    try {
-      await deleteImage(imageData.public_id);
-      alert("🗑️ Imagen eliminada con éxito");
+      const image = await uploadImage(preview);
+      onUpload(image);
       setPreview(null);
-      setImageData(null);
-    } catch (err) {
-      alert(" Error al eliminar: " + err.message);
+      onPendingChange(false);
+      toast.success("Imagen subida con éxito");
+    } catch (error) {
+      toast.error(error.response?.data?.message || "No se pudo subir la imagen");
     } finally {
-      setLoading(false);
+      setBusy(false);
     }
   };
 
   return (
-    <div style={{ maxWidth: 400, margin: "2rem auto", textAlign: "center" }}>
-      <h2>Subir Imagen a Cloudinary</h2>
-
+    <div className="image-uploader" aria-busy={busy}>
       <input
         type="file"
         id={botonId}
-        accept="image/*"
-        hidden={true}
+        accept="image/jpeg,image/png,image/webp,image/gif"
+        className="image-file-input"
         onChange={handleFileChange}
-        disabled={loading}
+        disabled={busy || full}
+        aria-label="Seleccionar imagen"
       />
       <label
         htmlFor={botonId}
-        style={{
-          backgroundColor: "#007bff",
-          color: "#fff",
-          padding: "10px 20px",
-          borderRadius: "8px",
-          cursor: "pointer",
-          textAlign: "center",
-          width: "fit-content",
-        }}
+        className={`btn-upload-select${busy || full ? " is-disabled" : ""}`}
+        aria-disabled={busy || full}
       >
-        📤 Subir archivo
+        <Icon name="camera" size={16} />
+        {full ? "Límite de fotos alcanzado" : "Seleccionar imagen"}
       </label>
-
       {preview && (
-        <div style={{ marginTop: 20 }}>
-          <img
-            src={preview}
-            alt="preview"
-            style={{ width: "100%", borderRadius: 10 }}
-          />
-        </div>
+        <>
+          <div className="upload-preview">
+            <img src={preview} alt="Preview" />
+          </div>
+          <p role="status">Subí esta imagen para incluirla en la experiencia.</p>
+        </>
       )}
-
-      <div style={{ marginTop: 20 }}>
-        {!imageData ? (
-          <button onClick={handleUpload} disabled={loading || !preview}>
-            {loading ? "Subiendo..." : "Subir Imagen"}
-          </button>
-        ) : (
-          <button onClick={handleDelete} disabled={loading}>
-            {loading ? "Eliminando..." : "Eliminar Imagen"}
-          </button>
-        )}
+      <div className="upload-actions">
+        <button type="button" className="btn-upload" onClick={handleUpload} disabled={busy || full || !preview}>
+          {busy && <span className="upload-spinner" aria-hidden="true" />}
+          {full ? "Máximo 5 imágenes" : "Subir Imagen"}
+        </button>
       </div>
-
-      {imageData && (
-        <div style={{ marginTop: 15 }}>
-          <p>
-            🌐 <strong>URL:</strong>{" "}
-            <a href={imageData.secure_url} target="_blank" rel="noreferrer">
-              Ver en Cloudinary
-            </a>
-          </p>
-          <p>
-            🆔 <strong>Public ID:</strong> {imageData.public_id}
-          </p>
-        </div>
-      )}
     </div>
   );
-});
+};
 
 export default SubirImagen;

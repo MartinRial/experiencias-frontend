@@ -1,6 +1,7 @@
 import { createAsyncThunk } from "@reduxjs/toolkit";
 import {
   getExperienciasService,
+  getExperienciaService,
   getExperienciasByUserService,
   addExperienciaService,
   updateExperienciaService,
@@ -24,12 +25,29 @@ export const getExperienciasThunk = createAsyncThunk(
   }
 );
 
+export const refreshExperience = createAsyncThunk(
+  "experiencias/refresh",
+  async (id, { rejectWithValue }) => {
+    try {
+      const response = await getExperienciaService(id);
+      return response.data.data;
+    } catch (error) {
+      return rejectWithValue(error.response?.status ?? 0);
+    }
+  },
+  {
+    condition: (id, { getState }) =>
+      Boolean(getState().experienciasSlice.list?.some(exp => exp.id === id)),
+  }
+);
+
 // ===== GET POR USUARIO =====
 export const getExperienciasByUserThunk = createAsyncThunk(
   "experiencias/getByUser",
-  async (_, { rejectWithValue }) => {
+  async (_, { getState, rejectWithValue }) => {
     try {
-      const response = await getExperienciasByUserService();
+      const { user } = getState().userSlice;
+      const response = await getExperienciasByUserService(user.id ?? user._id);
       return response.data?.experiences || response.data?.data || [];
     } catch (error) {
       return rejectWithValue(
@@ -46,13 +64,10 @@ export const addExperienciaThunk = createAsyncThunk(
   "experiencias/add",
   async (payload, { rejectWithValue }) => {
     try {
-      const response = await addExperienciaService(payload);
-      
-      
+      const { category } = payload;
+      const response = await addExperienciaService({ ...payload, category: category._id ?? category });
       const experience = response.data?.data || response.data?.experience || response.data;
-      
-      
-      return experience;
+      return experience.category === category._id ? { ...experience, category } : experience;
     } catch (error) {
       return rejectWithValue(
         error?.response?.data?.message ||

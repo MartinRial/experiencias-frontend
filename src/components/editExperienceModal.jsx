@@ -2,11 +2,12 @@ import React, { useState, useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { toast } from "react-toastify";
 import { updateExperienciaThunk } from "../redux/features/experiences/experienceThunk";
+import Icon from "./Icon";
 import "../styles/EditExperienceModal.css";
 
 const EditExperienceModal = ({ experience, onClose }) => {
   const dispatch = useDispatch();
-  const { loading } = useSelector((state) => state.experienciasSlice);
+  const { ownLoading: loading } = useSelector((state) => state.experienciasSlice);
 
   const [formData, setFormData] = useState({
     title: "",
@@ -40,12 +41,12 @@ const EditExperienceModal = ({ experience, onClose }) => {
     e.preventDefault();
 
     if (!formData.title.trim()) {
-      toast.warn("⚠️ El título es obligatorio");
+      toast.warn("El título es obligatorio");
       return;
     }
 
     if (!formData.description.trim()) {
-      toast.warn("⚠️ La descripción es obligatoria");
+      toast.warn("La descripción es obligatoria");
       return;
     }
 
@@ -64,27 +65,36 @@ const EditExperienceModal = ({ experience, onClose }) => {
     const result = await dispatch(updateExperienciaThunk(datosActualizados));
 
     if (updateExperienciaThunk.fulfilled.match(result)) {
-      toast.success("✅ Experiencia actualizada correctamente");
+      toast.success("Experiencia actualizada correctamente");
       onClose();
     } else {
       console.error("❌ MODAL - Error recibido:", result.payload);
-      toast.error(result.payload || "❌ Error al actualizar la experiencia");
+      toast.error(result.payload || "Error al actualizar la experiencia");
     }
   };
 
   return (
     <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-container" onClick={(e) => e.stopPropagation()}>
+      <div
+        className="modal-container"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="edit-experience-title"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="modal-header">
-          <h2 className="modal-title">✏️ Editar Experiencia</h2>
-          <button className="modal-close" onClick={onClose}>
+          <div>
+            <p className="modal-eyebrow">ADMINISTRACIÓN</p>
+            <h2 className="modal-title" id="edit-experience-title">Editar experiencia</h2>
+          </div>
+          <button type="button" className="modal-close" onClick={onClose} aria-label="Cerrar">
             ✕
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="modal-form">
           <div className="form-group">
-            <label htmlFor="title">Título *</label>
+            <label htmlFor="title">Título <span aria-hidden="true">*</span></label>
             <input
               type="text"
               id="title"
@@ -97,7 +107,7 @@ const EditExperienceModal = ({ experience, onClose }) => {
           </div>
 
           <div className="form-group">
-            <label htmlFor="description">Descripción *</label>
+            <label htmlFor="description">Descripción <span aria-hidden="true">*</span></label>
             <textarea
               id="description"
               name="description"
@@ -111,7 +121,7 @@ const EditExperienceModal = ({ experience, onClose }) => {
 
           <div className="form-row">
             <div className="form-group">
-              <label htmlFor="location">Ubicación *</label>
+              <label htmlFor="location">Ubicación <span aria-hidden="true">*</span></label>
               <input
                 type="text"
                 id="location"
@@ -124,7 +134,7 @@ const EditExperienceModal = ({ experience, onClose }) => {
             </div>
 
             <div className="form-group">
-              <label htmlFor="price">Precio (USD) *</label>
+              <label htmlFor="price">Precio (USD) <span aria-hidden="true">*</span></label>
               <input
                 type="number"
                 id="price"
@@ -140,7 +150,7 @@ const EditExperienceModal = ({ experience, onClose }) => {
           </div>
 
           <div className="form-group">
-            <label htmlFor="capacity">Capacidad *</label>
+            <label htmlFor="capacity">Capacidad <span aria-hidden="true">*</span></label>
             <input
               type="number"
               id="capacity"
@@ -156,14 +166,14 @@ const EditExperienceModal = ({ experience, onClose }) => {
           <div className="modal-actions">
             <button
               type="button"
-              className="btn-cancel"
+              className="modal-btn-cancel"
               onClick={onClose}
               disabled={loading}
             >
               Cancelar
             </button>
-            <button type="submit" className="btn-save" disabled={loading}>
-              {loading ? "Guardando..." : "💾 Guardar Cambios"}
+            <button type="submit" className="modal-btn-save" disabled={loading}>
+              {loading ? "Guardando..." : "Guardar cambios"}
             </button>
           </div>
         </form>

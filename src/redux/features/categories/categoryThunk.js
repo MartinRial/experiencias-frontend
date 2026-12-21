@@ -7,8 +7,7 @@ export const getCategoriesThunk = createAsyncThunk(
   async (_, { rejectWithValue }) => {
     try {
       const response = await getCategoriesService();
-      // El backend puede devolver { success: true, categories: [...] } o directamente [...]
-      return response.data.categories || response.data;
+      return response.data.data;
     } catch (error) {
       return rejectWithValue(
         error.response?.data?.message || error.message || "Error al obtener categorías"
@@ -23,7 +22,7 @@ export const getCategoryByIdThunk = createAsyncThunk(
   async (id, { rejectWithValue }) => {
     try {
       const response = await getCategoryByIdService(id);
-      return response.data.category || response.data;
+      return response.data.data;
     } catch (error) {
       return rejectWithValue(
         error.response?.data?.message || error.message || "Error al obtener categoría"

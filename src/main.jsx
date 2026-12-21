@@ -6,6 +6,7 @@ import { Provider } from "react-redux";
 import store from "./redux/store"; // 👈 Sin llaves
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css"; // 👈 Importar estilos de toastify
+import "./index.css";
 import "./i18n";
 
 ReactDOM.createRoot(document.getElementById("root")).render(

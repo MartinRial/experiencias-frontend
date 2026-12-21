@@ -1,0 +1,110 @@
+name: React en Azure Static Web Apps
+
+on:
+  push:
+    branches: [feature/production-ready]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: azure-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: github.event.repository.visibility == 'public'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.x
+          package-manager-cache: false
+      - run: npm ci --no-audit --no-fund
+      - run: npm audit --audit-level=high
+      - run: ./node_modules/.bin/eslint src vite.config.js
+      - run: npm test
+      - name: Compilar para verificación sin publicar
+        env:
+          VITE_API_URL: https://api.example.invalid/api/v1
+        run: |
+          npm run build
+          test -s dist/index.html
+          jq -e '.navigationFallback.rewrite == "/index.html"' dist/staticwebapp.config.json
+          grep -Fql "$VITE_API_URL" dist/assets/*.js
+
+  deploy:
+    needs: verify
+    if: vars.AZURE_DEPLOY_ENABLED == 'true' && github.ref == 'refs/heads/feature/production-ready'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      SITE: ${{ vars.AZURE_STATIC_WEB_APP_NAME }}
+      VITE_API_URL: ${{ vars.VITE_API_URL }}
+      GROUP: rg-experiencias-uy
+      AZURE_CORE_OUTPUT: none
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.x
+          package-manager-cache: false
+      - name: Compilar con la dirección real del backend
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$VITE_API_URL" =~ ^https://[a-z0-9.-]+\.azurewebsites\.net/api/v1$ ]]
+          npm ci --no-audit --no-fund
+          npm run build
+          test -s dist/index.html
+          jq -e '.navigationFallback.rewrite == "/index.html"' dist/staticwebapp.config.json
+          grep -Fql "$VITE_API_URL" dist/assets/*.js
+      - uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - name: Verificar el plan Free, la API y el origen de CORS
+        id: target
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${SITE:?Falta AZURE_STATIC_WEB_APP_NAME}"
+          site=$(az staticwebapp show -g "$GROUP" -n "$SITE" -o json)
+          jq -e '.sku.name == "Free" and .sku.tier == "Free"' <<<"$site" >/dev/null
+          host=$(jq -er .defaultHostname <<<"$site")
+          [[ "$host" =~ ^[a-z0-9.-]+\.azurestaticapps\.net$ ]]
+          echo "origin=https://$host" >> "$GITHUB_OUTPUT"
+          curl -fsS --max-time 90 --retry 3 -H "Origin: https://$host" \
+            -D "$RUNNER_TEMP/cors" "${VITE_API_URL%/api/v1}/health" | jq -e '.status == "ok"'
+          tr -d '\r' < "$RUNNER_TEMP/cors" | grep -Fix "access-control-allow-origin: https://$host"
+          token=$(az staticwebapp secrets list -n "$SITE" -g "$GROUP" --query properties.apiKey -o tsv)
+          test -n "$token"
+          echo "::add-mask::$token"
+          echo "token=$token" >> "$GITHUB_OUTPUT"
+      - name: Publicar dist sin recompilar
+        uses: Azure/static-web-apps-deploy@4d27395796ac319302594769cfe812bd207490b1 # v1
+        with:
+          action: upload
+          azure_static_web_apps_api_token: ${{ steps.target.outputs.token }}
+          production_branch: feature/production-ready
+          app_location: dist
+          output_location: ''
+          skip_app_build: true
+          skip_api_build: true
+      - name: Comprobar el fallback SPA
+        env:
+          ORIGIN: ${{ steps.target.outputs.origin }}
+        run: |
+          for route in login register home mis-reservas dashboard; do
+            curl -fsS --retry 3 --max-time 20 "$ORIGIN/$route" | grep -F 'id="root"'
+          done

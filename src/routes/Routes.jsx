@@ -1,6 +1,8 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
-import { useSelector } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
+import { logout } from "../redux/features/user/userSlice";
+import { expiresAt } from "../redux/session";
 import Login from "../components/Login";
 import Register from "../components/Register";
 import Dashboard from "../components/Dashboard";
@@ -22,7 +24,20 @@ const PrivateRoute = ({ children, allowedRole }) => {
 };
 
 const Rutas = () => {
-  const { user } = useSelector((s) => s.userSlice);
+  const dispatch = useDispatch();
+  const { user, token } = useSelector((s) => s.userSlice);
+
+  useEffect(() => {
+    const syncTabs = event => {
+      if (event.key === "token" && event.newValue !== token) window.location.reload();
+    };
+    window.addEventListener("storage", syncTabs);
+    const timer = token && setTimeout(() => dispatch(logout()), Math.max(0, expiresAt(token) - Date.now()));
+    return () => {
+      window.removeEventListener("storage", syncTabs);
+      clearTimeout(timer);
+    };
+  }, [dispatch, token]);
 
   return (
     <BrowserRouter>
